@@ -1,0 +1,16 @@
+# Normaliza finais de linha entre Windows, Linux e macOS.
+* text=auto
+
+# Scripts precisam do final de linha do sistema em que rodam.
+gradlew text eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
+# Binários
+*.jar binary
+*.png binary
+*.jpg binary
+*.wav binary
+*.ogg binary
+*.mp3 binary

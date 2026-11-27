@@ -1,0 +1,197 @@
+# Arquitetura
+
+## Antes: Fase 0
+
+Todo o fluxo fica em métodos estáticos de `Main` (569 linhas): leitura do teclado, desenho do mapa, regras de turno, criação do cenário e leitura/gravação do `ranking.json`. As classes de modelo existem, mas `Main` decide quase tudo por elas.
+
+```mermaid
+flowchart LR
+    Teclado([Scanner]) --> Main
+    Main --> Tela([System.out])
+    Main --> Arquivo[(ranking.json)]
+    Main --> Missao
+    Main --> Nave
+    Main --> Passageiro
+    Main --> Asteroide
+    Main --> Inimigo
+    Missao --> Nave
+```
+
+| Responsabilidade | Onde estava | Onde ficou |
+| --- | --- | --- |
+| Ler teclado e menu | `Main.main`, `Main.lerLinha` | `console.JogoConsole`, `console.Terminal` |
+| Traduzir `w/a/s/d/c/q` | `Main.jogarPartida` (`char cmd`) | `console.InterpretadorComandos` → `application.Comando` |
+| Regras do turno | `Main.jogarPartida` | `application.Partida.executar` |
+| Pontuação inicial e quantidades | `Main.definirPontuacaoInicial`, `Main.criarNovaMissao` (`switch`/`if`) | `domain.Dificuldade` (uma tabela) |
+| Criação do cenário | `Main.criarNovaMissao`, `Main.posicaoOcupada` | `application.MissaoFactory` |
+| Validação do cenário | não existia | construtor de `domain.Missao` |
+| Movimento do inimigo | `Inimigo.mover(Random, ...)` | `domain.EstrategiaMovimento` / `MovimentoAleatorio` |
+| Desenho do mapa e legenda | `Main.desenharMapa` (`instanceof`) | `console.RenderizadorMapa`, `console.SimbolosConsole` |
+| Mensagens de turno | `printf` no meio das regras | `application.EventoPartida` + `console.NarradorEventos` |
+| Regras do ranking (Top 5) | `Main.isTopScore` e `stream` em `jogarPartida` | `application.ranking.ServicoRanking` |
+| JSON do ranking | `Main.loadRanking`, `saveRanking`, `parseRankingJson` | `infrastructure.ranking.RepositorioRankingJson`, `JsonRanking` |
+| Montagem das dependências | misturada ao fluxo | `Main` (composition root) |
+
+## Depois: Fases 1 e 2
+
+```mermaid
+flowchart TB
+    subgraph console["console (entrada e saída de texto)"]
+        JogoConsole --> Terminal
+        JogoConsole --> InterpretadorComandos
+        JogoConsole --> RenderizadorMapa
+        JogoConsole --> NarradorEventos
+    end
+    subgraph application["application (casos de uso)"]
+        Partida
+        MissaoFactory
+        ServicoRanking
+        RepositorioRanking{{"RepositorioRanking (interface)"}}
+        ServicoRanking --> RepositorioRanking
+    end
+    subgraph domain["domain (regras, Java puro)"]
+        Missao
+        Nave
+        Passageiro
+        Perigo
+        Dificuldade
+    end
+    subgraph infrastructure["infrastructure (detalhes técnicos)"]
+        RepositorioRankingJson
+    end
+    Main --> JogoConsole
+    Main --> RepositorioRankingJson
+    console --> application
+    console --> domain
+    application --> domain
+    RepositorioRankingJson -. implementa .-> RepositorioRanking
+```
+
+### Regra de dependência
+
+| Camada | Pode importar | Não pode importar |
+| --- | --- | --- |
+| `domain` | `java.*` | qualquer outra camada, libGDX, Spring |
+| `application` | `java.*`, `domain` | `console`, `infrastructure`, libGDX, Spring |
+| `infrastructure` | `java.*`, `domain`, `application` | `console` |
+| `console` | `java.*`, `domain`, `application` | `infrastructure` |
+| `Main` | tudo | — |
+
+A regra é verificada por `ArquiteturaTest`, que lê os `import` do código-fonte e falha se `domain` ou `application` dependerem de algo proibido, ou se alguma camada fora do `console` usar `System.out`, `System.in` ou `Scanner`.
+
+### Domínio
+
+```mermaid
+classDiagram
+    class ElementoMapa {
+        <<interface>>
+        +posicao() Posicao
+        +tipo() TipoElemento
+    }
+    class Perigo {
+        <<interface>>
+        +atinge(Posicao) boolean
+    }
+    class EstrategiaMovimento {
+        <<interface>>
+        +proximaPosicao(Posicao, Mapa) Posicao
+    }
+    class Passageiro {
+        <<abstract>>
+        +nome() String
+        +pontuacao() int
+    }
+    ElementoMapa <|-- Perigo
+    ElementoMapa <|.. Passageiro
+    ElementoMapa <|.. Nave
+    ElementoMapa <|.. PlataformaPouso
+    Passageiro <|-- Professor
+    Passageiro <|-- Engenheiro
+    Passageiro <|-- Astronauta
+    Perigo <|.. Asteroide
+    Perigo <|.. Inimigo
+    Inimigo --> EstrategiaMovimento
+    EstrategiaMovimento <|.. MovimentoAleatorio
+    Missao --> Mapa
+    Missao --> Nave
+    Missao --> PlataformaPouso
+    Missao --> "*" Passageiro
+    Missao --> "*" Asteroide
+    Missao --> "*" Inimigo
+    Nave --> "*" Passageiro : a bordo
+```
+
+`Posicao`, `Mapa`, `Asteroide` e `PlataformaPouso` são `record` (imutáveis). `Dificuldade`, `Direcao` e `TipoElemento` são `enum`.
+
+### Um turno
+
+```mermaid
+sequenceDiagram
+    participant J as JogoConsole
+    participant I as InterpretadorComandos
+    participant P as Partida
+    participant M as Missao
+    participant N as NarradorEventos
+    J->>I: interpretar("d")
+    I-->>J: Comando.DIREITA
+    J->>P: executar(DIREITA)
+    P->>M: nave().mover(DIREITA, mapa)
+    P->>M: moverInimigos()
+    P->>M: naveAtingidaPorPerigo()
+    P->>M: todosEmbarcados() / naveNaPlataforma()
+    P-->>J: ResultadoTurno(eventos, estado)
+    J->>N: mensagem(evento)
+    N-->>J: texto
+```
+
+## SOLID
+
+| Princípio | Onde | Como | Limite |
+| --- | --- | --- | --- |
+| SRP | `Partida`, `RenderizadorMapa`, `ServicoRanking`, `RepositorioRankingJson` | Cada uma muda por um motivo: regra de turno, aparência no console, regra do Top 5, formato do arquivo | `JogoConsole` ainda concentra menu, prompts e fluxo da partida no console |
+| OCP | `EstrategiaMovimento`, `Passageiro`, `RepositorioRanking` | Novo inimigo, novo passageiro ou nova persistência entram como nova classe | Novo tipo de passageiro exige um valor em `TipoElemento` e um símbolo em `SimbolosConsole` (decisão consciente, ver ADR-003) |
+| LSP | `Professor`, `Engenheiro`, `Astronauta`; implementações de `EstrategiaMovimento` | A regra usa `Passageiro.pontuacao()` sem verificar a classe; `Inimigo.mover` recusa estratégia que devolve posição fora do mapa, protegendo o contrato | — |
+| ISP | `ElementoMapa`, `Perigo`, `EstrategiaMovimento`, `RepositorioRanking` | Interfaces pequenas; quem só precisa desenhar usa `posicao()` e `tipo()` | `RepositorioRanking` tem `limpar()`, que o fluxo de partida não usa |
+| DIP | `ServicoRanking` → `RepositorioRanking`; `Partida` → `Clock`; `MissaoFactory` → `Random` | A regra recebe abstrações pelo construtor; `Main` escolhe as implementações | `MissaoFactory` cria `MovimentoAleatorio` diretamente |
+
+## GRASP
+
+| Padrão | Classe e método | Por quê |
+| --- | --- | --- |
+| Controller | `Partida.executar(Comando)` | Primeiro objeto fora da interface a receber a ação do jogador; o mesmo será usado pelas telas libGDX |
+| Information Expert | `Missao.naveAtingidaPorPerigo()`, `Nave.mover()`, `Mapa.contem()` | Cada pergunta é respondida por quem tem os dados |
+| Creator | `MissaoFactory.criar()` | Tem os dados de inicialização (dificuldade, mapa, sorteio) para criar nave, passageiros e perigos |
+| Polymorphism | `Passageiro.pontuacao()`, `EstrategiaMovimento.proximaPosicao()` | Substitui `instanceof` e `switch` por tipo |
+| Pure Fabrication | `ServicoRanking`, `RenderizadorMapa`, `InterpretadorComandos` | Classes sem correspondente no "mundo do jogo", criadas para manter coesão |
+| Indirection / Protected Variations | `RepositorioRanking`, `EventoPartida` | Isolam a regra de onde o ranking é guardado e de como o resultado é mostrado |
+| Low Coupling / High Cohesion | Regra de dependência entre camadas | `domain` não conhece nada além de Java |
+
+## Padrões de projeto
+
+| Padrão | Classes | Problema resolvido |
+| --- | --- | --- |
+| Strategy (GoF) | `EstrategiaMovimento`, `MovimentoAleatorio`, `Inimigo` | O movimento do inimigo varia sem alterar `Inimigo` ou `Missao`; base da Fase 7 |
+| Repository / Ports and Adapters | `RepositorioRanking` (porta), `RepositorioRankingJson` (adaptador) | A regra do ranking não conhece arquivo; o servidor da Fase 5 será outro adaptador |
+| Fábrica simples | `MissaoFactory` | Concentra a criação do cenário. Não é o Factory Method do GoF: não há subclasses decidindo o produto |
+| Value Object | `Posicao`, `Mapa`, `RegistroRanking`, `ResumoPartida` | Valores imutáveis comparados por conteúdo |
+| Injeção de dependência pelo construtor | `Main` | Um só lugar escolhe implementações concretas; testes injetam falsos (`RepositorioRankingEmMemoria`, `RelogioAjustavel`, `Random` com semente) |
+
+`Dificuldade` reúne os parâmetros em constantes de `enum`. É uma tabela de configuração, não um Strategy: não há comportamento trocável.
+
+## Pontos de extensão para as próximas fases
+
+| Fase | O que reaproveita | O que entra |
+| --- | --- | --- |
+| 3 — libGDX | `domain` e `application` inteiros, copiados para `core` | Telas que traduzem tecla → `Comando` e desenham a partir de `ElementoMapa.tipo()` |
+| 4 — Interface gráfica | `ResultadoTurno.eventos()` | Sons e efeitos disparados por `TipoEvento`, sem duplicar regra na tela |
+| 5 — Servidor | `ResumoPartida` (dados da partida enviada), `RepositorioRanking` (ranking local do modo convidado) | Porta do servidor em `application` e adaptador HTTP no cliente; projeto Spring Boot separado |
+| 6 — Android | `Comando` | Toque → `Comando` em uma classe testável, como `InterpretadorComandos` |
+| 7 — Evolução | `EstrategiaMovimento` | Nova estratégia de inimigo (ex.: patrulheiro) e testes de regressão com semente fixa |
+
+## Limitações conhecidas
+
+1. `Partida.missao()` devolve a `Missao` real: o renderizador só lê, mas tecnicamente poderia chamar `nave().mover()`. Uma interface somente de leitura resolveria, ao custo de mais tipos.
+2. `MissaoFactory` decide que todo inimigo usa `MovimentoAleatorio`. Na Fase 7, a escolha da estratégia por dificuldade deve sair para um parâmetro ou tabela.
+3. `EventoPartida` usa um único `record` com campos opcionais (`passageiro`, `valor`). É simples de consumir com `switch`, mas o campo nulo exige atenção.
+4. O leitor JSON é próprio, para manter o jogo sem dependências. Na Fase 3, com Gradle multi-módulo, vale avaliar a classe `Json` do libGDX ou manter este leitor no `core`.
+5. O sorteio de posições livres repete até achar uma célula vaga. Funciona porque `MissaoFactory.comporta()` garante espaço, mas fica lento se o mapa estiver quase cheio.

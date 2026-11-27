@@ -1,0 +1,44 @@
+plugins {
+    // Adiciona as tasks run, installDist e distZip.
+    id 'application'
+}
+
+group = 'br.edu.unifor'
+version = '1.0.0'
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // O jogo não tem dependências de execução; JUnit entra só nos testes.
+    testImplementation platform('org.junit:junit-bom:5.10.2')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    // Gera bytecode e valida a API do Java 17, mesmo se o JDK instalado for mais novo.
+    options.release = 17
+}
+
+application {
+    mainClass = 'br.edu.unifor.missaomarte.Main'
+    applicationDefaultJvmArgs = ['-Dfile.encoding=UTF-8', '-Dstdout.encoding=UTF-8']
+}
+
+run {
+    // Sem isto o Scanner(System.in) não recebe o teclado no "gradlew run".
+    standardInput = System.in
+    // Repassa ao jogo as propriedades -Dmissaomarte.* da linha de comando (ex.: a semente).
+    systemProperties System.getProperties().findAll { it.key.toString().startsWith('missaomarte.') }
+}
+
+test {
+    useJUnitPlatform()
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat 'full'
+    }
+}

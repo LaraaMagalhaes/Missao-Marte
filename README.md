@@ -1,0 +1,56 @@
+# Missão Marte Unifor
+
+Evolução do jogo Missão Marte, de uma aplicação Java de console até um jogo gráfico multiplataforma com servidor de ranking. Projeto Integrador de Arquitetura de Sistemas (T200), Unifor, 2026.
+
+Cada fase fica na própria pasta e nunca é alterada depois de concluída: a fase seguinte começa como cópia da anterior.
+
+## Estado das fases
+
+| Fase | Pasta | Conteúdo | Situação |
+| --- | --- | --- | --- |
+| 0 — Console original | [`fases/fase-0-console`](fases/fase-0-console) | Referência à versão-base e registro do comportamento | Documentada |
+| 1 — Refatoração | [`fases/fase-1-refatoracao`](fases/fase-1-refatoracao) | Camadas `domain`, `application`, `console`, `infrastructure`; build com `javac` | Pronta para revisão |
+| 2 — Gradle | [`fases/fase-2-gradle`](fases/fase-2-gradle) | Mesmo código da Fase 1 com Gradle Wrapper e 74 testes JUnit 5 | Pronta para revisão |
+| 3 — libGDX | `fases/fase-3-libgdx` | Módulos `core` e `lwjgl3`, telas e ciclo de vida | A fazer |
+| 4 — Interface gráfica | `fases/fase-4-interface-grafica` | Sprites, HUD, áudio e animações | A fazer |
+| 5 — Servidor e ranking | `fases/fase-5-servidor-ranking` | `cliente/` libGDX e `servidor/` Spring Boot | A fazer |
+| 6 — Android | `fases/fase-6-android` | Módulo Android, toque, servidor configurável | A fazer |
+| 7 — Evolução livre | `fases/fase-7-evolucao` | Melhoria própria com testes | A fazer |
+
+## Requisitos
+
+- JDK 17 (`java -version` deve mostrar 17). O Gradle 8.7 do wrapper roda com JDK 17 a 21.
+- Git.
+- Não é preciso instalar o Gradle: o wrapper (`gradlew`) baixa a versão certa na primeira execução.
+
+## Como executar
+
+Fase 2 (versão atual de console), a partir de `fases/fase-2-gradle`:
+
+```powershell
+.\gradlew.bat clean build          # compila e roda os testes
+.\gradlew.bat run --console=plain  # joga no terminal
+```
+
+No Linux ou macOS, use `./gradlew` no lugar de `.\gradlew.bat`. Os detalhes de cada fase estão no README da pasta correspondente.
+
+> Acentos no terminal do Windows: rode `chcp 65001` antes de iniciar o jogo para o console usar UTF-8.
+
+## Documentação
+
+| Documento | Para que serve |
+| --- | --- |
+| [`docs/fase-0-comportamento.md`](docs/fase-0-comportamento.md) | Regras da versão-base; é a referência dos testes de regressão |
+| [`docs/arquitetura.md`](docs/arquitetura.md) | Antes e depois, camadas, SOLID, GRASP, padrões e pontos de extensão |
+| [`docs/adr/`](docs/adr) | Decisões de arquitetura, uma por arquivo |
+| [`docs/gestao.md`](docs/gestao.md) | GitHub Project, issues, fluxo de trabalho e convenções |
+
+## Equipe
+
+| Integrante | GitHub | Responsabilidades principais |
+| --- | --- | --- |
+| | | |
+
+## Créditos
+
+A versão-base do jogo e os enunciados são do repositório da disciplina, [marcelobezerra-dotcom/T200-ProjArqSist](https://github.com/marcelobezerra-dotcom/T200-ProjArqSist/tree/main/missaoMarteUnifor/projetoExtensaoFinal). O código deste repositório foi escrito pela equipe; o projeto do professor foi usado somente como referência de estudo.

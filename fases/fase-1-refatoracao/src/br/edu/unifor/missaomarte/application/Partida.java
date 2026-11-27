@@ -1,0 +1,167 @@
+package br.edu.unifor.missaomarte.application;
+
+import br.edu.unifor.missaomarte.domain.Dificuldade;
+import br.edu.unifor.missaomarte.domain.Direcao;
+import br.edu.unifor.missaomarte.domain.Missao;
+import br.edu.unifor.missaomarte.domain.Nave;
+import br.edu.unifor.missaomarte.domain.Passageiro;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
+
+/**
+ * Coordena uma partida turno a turno. Não lê teclado nem escreve na tela:
+ * recebe um {@link Comando} e devolve o que aconteceu em um {@link ResultadoTurno}.
+ *
+ * <p>Ordem de um turno (igual à versão original): ação do jogador, movimento dos
+ * inimigos, colisão, pontuação zerada e, por fim, objetivo da missão.
+ */
+public class Partida {
+
+    private final String piloto;
+    private final Dificuldade dificuldade;
+    private final Missao missao;
+    private final Clock relogio;
+    private final Instant inicio;
+
+    private int pontuacao;
+    private int movimentos;
+    private EstadoPartida estado = EstadoPartida.EM_ANDAMENTO;
+    private Instant fim;
+
+    public Partida(String piloto, Dificuldade dificuldade, Missao missao, Clock relogio) {
+        this.piloto = Objects.requireNonNull(piloto, "piloto");
+        this.dificuldade = Objects.requireNonNull(dificuldade, "dificuldade");
+        this.missao = Objects.requireNonNull(missao, "missao");
+        this.relogio = Objects.requireNonNull(relogio, "relogio");
+        this.inicio = relogio.instant();
+        this.pontuacao = dificuldade.pontuacaoInicial();
+    }
+
+    public ResultadoTurno executar(Comando comando) {
+        Objects.requireNonNull(comando, "comando");
+        if (estado.encerrada()) {
+            throw new IllegalStateException("A partida já terminou: " + estado);
+        }
+
+        List<EventoPartida> eventos = new ArrayList<>();
+        if (comando == Comando.ABORTAR) {
+            eventos.add(EventoPartida.de(TipoEvento.MISSAO_ABORTADA));
+            encerrar(EstadoPartida.ABORTADA);
+            return new ResultadoTurno(eventos, estado);
+        }
+
+        Optional<Direcao> direcao = comando.direcao();
+        if (direcao.isPresent()) {
+            moverNave(direcao.get());
+        } else {
+            embarcar(eventos);
+        }
+
+        missao.moverInimigos();
+        verificarColisao(eventos);
+        verificarPontuacao(eventos);
+        verificarObjetivo(eventos);
+        return new ResultadoTurno(eventos, estado);
+    }
+
+    // Como na versão original, o movimento custa 1 ponto mesmo quando a borda bloqueia a nave.
+    private void moverNave(Direcao direcao) {
+        missao.nave().mover(direcao, missao.mapa());
+        pontuacao--;
+        movimentos++;
+    }
+
+    private void embarcar(List<EventoPartida> eventos) {
+        Optional<Passageiro> passageiro = missao.passageiroSobANave();
+        if (passageiro.isEmpty()) {
+            eventos.add(EventoPartida.de(TipoEvento.SEM_PASSAGEIRO_NA_POSICAO));
+            return;
+        }
+        if (!missao.embarcar(passageiro.get())) {
+            eventos.add(EventoPartida.de(TipoEvento.NAVE_CHEIA));
+            return;
+        }
+        pontuacao += passageiro.get().pontuacao();
+        eventos.add(EventoPartida.embarque(passageiro.get()));
+    }
+
+    private void verificarColisao(List<EventoPartida> eventos) {
+        if (!missao.naveAtingidaPorPerigo()) {
+            return;
+        }
+        Nave nave = missao.nave();
+        nave.perderVida();
+        if (nave.foiDestruida()) {
+            eventos.add(EventoPartida.de(TipoEvento.NAVE_DESTRUIDA));
+            encerrar(EstadoPartida.DERROTA);
+        } else {
+            eventos.add(EventoPartida.colisao(nave.vidas()));
+        }
+    }
+
+    private void verificarPontuacao(List<EventoPartida> eventos) {
+        if (pontuacao <= 0) {
+            eventos.add(EventoPartida.de(TipoEvento.PONTUACAO_ESGOTADA));
+            encerrar(EstadoPartida.DERROTA);
+        }
+    }
+
+    // Vitória exige os dois: ninguém mais na superfície e a nave de volta à plataforma.
+    private void verificarObjetivo(List<EventoPartida> eventos) {
+        if (estado.encerrada() || !missao.todosEmbarcados()) {
+            return;
+        }
+        if (missao.naveNaPlataforma()) {
+            eventos.add(EventoPartida.de(TipoEvento.MISSAO_CUMPRIDA));
+            encerrar(EstadoPartida.VITORIA);
+        } else {
+            eventos.add(EventoPartida.de(TipoEvento.RETORNE_A_PLATAFORMA));
+        }
+    }
+
+    private void encerrar(EstadoPartida estadoFinal) {
+        estado = estadoFinal;
+        if (fim == null) {
+            fim = relogio.instant();
+        }
+    }
+
+    public ResumoPartida resumo() {
+        return new ResumoPartida(piloto, dificuldade, pontuacao, movimentos,
+                missao.nave().quantidadeABordo(), duracaoSegundos(), estado);
+    }
+
+    public long duracaoSegundos() {
+        Instant referencia = fim != null ? fim : relogio.instant();
+        return Duration.between(inicio, referencia).getSeconds();
+    }
+
+    public String piloto() {
+        return piloto;
+    }
+
+    public Dificuldade dificuldade() {
+        return dificuldade;
+    }
+
+    public Missao missao() {
+        return missao;
+    }
+
+    public int pontuacao() {
+        return pontuacao;
+    }
+
+    public int movimentos() {
+        return movimentos;
+    }
+
+    public EstadoPartida estado() {
+        return estado;
+    }
+}

@@ -1,0 +1,30 @@
+# Build
+build/
+out/
+bin/
+.gradle/
+*.class
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+.settings/
+.project
+.classpath
+
+# Sistema operacional
+.DS_Store
+Thumbs.db
+
+# Dados gerados ao jogar ou rodar o servidor
+ranking.json
+dados/
+*.mv.db
+*.trace.db
+
+# Android e segredos locais
+local.properties
+*.keystore
+*.jks
+.env
