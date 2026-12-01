@@ -12,7 +12,7 @@ A Fase 0 escolhe o símbolo de cada passageiro com `instanceof` dentro de `Main`
 Cada elemento do mapa implementa `ElementoMapa` e informa `posicao()` e `tipo()`, onde `tipo()` é um valor de `TipoElemento`. Cada interface mapeia o tipo para a sua aparência:
 
 - console: `SimbolosConsole.de(tipo)` devolve o caractere; a legenda é montada percorrendo `TipoElemento.values()`;
-- libGDX (Fase 3/4): uma classe equivalente devolverá a textura de cada tipo.
+- libGDX (Fase 3): `AparenciaElemento.simbolo(tipo)` e `AparenciaElemento.cor(tipo)`, também sem `default`; na Fase 4, a textura de cada tipo (ver ADR-005).
 
 O `switch` de `SimbolosConsole` não tem `default`. Se alguém criar um novo `TipoElemento`, o compilador acusa o caso que falta.
 

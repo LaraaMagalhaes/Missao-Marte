@@ -144,6 +144,60 @@ sequenceDiagram
     N-->>J: texto
 ```
 
+## Fase 3: interface libGDX
+
+O `console` dá lugar ao pacote `gdx`, e o projeto vira dois módulos Gradle: `core` (todas as camadas mais o `gdx`) e `lwjgl3` (só o lançador desktop). `domain`, `application` e `infrastructure` são os mesmos arquivos da Fase 2. Decisões em [ADR-005](adr/ADR-005-libgdx-multimodulo.md) e detalhes em [`fases/fase-3-libgdx/docs/tutorial.md`](../fases/fase-3-libgdx/docs/tutorial.md).
+
+```mermaid
+flowchart TB
+    subgraph lwjgl3["módulo lwjgl3"]
+        LancadorDesktop
+    end
+    subgraph core["módulo core"]
+        subgraph gdx["gdx (libGDX)"]
+            MissaoMarteJogo
+            Telas["TelaMenu, TelaNovaPartida,<br/>TelaPartida, TelaRanking"]
+            Puras["MapeadorTeclas, GradeTela,<br/>FormularioNovaPartida, TextosEventos,<br/>AparenciaElemento, ResultadoVitoria"]
+            MissaoMarteJogo --> Telas
+            Telas --> Puras
+        end
+        application
+        domain
+        infrastructure
+    end
+    LancadorDesktop --> MissaoMarteJogo
+    LancadorDesktop --> infrastructure
+    gdx --> application
+    gdx --> domain
+    application --> domain
+    infrastructure -. implementa porta de .-> application
+```
+
+| Camada | Pode importar | Não pode importar |
+| --- | --- | --- |
+| `domain` | `java.*` | qualquer outra camada, libGDX |
+| `application` | `java.*`, `domain` | `gdx`, `infrastructure`, libGDX |
+| `infrastructure` | `java.*`, `domain`, `application` | `gdx`, libGDX |
+| `gdx` | `java.*`, `domain`, `application`, libGDX | `infrastructure` |
+| `lwjgl3.LancadorDesktop` | tudo | — |
+
+Um turno na janela segue o mesmo caminho do console, trocando só as pontas:
+
+```mermaid
+sequenceDiagram
+    participant T as TelaPartida
+    participant K as MapeadorTeclas
+    participant P as Partida
+    participant X as TextosEventos
+    T->>K: comandoPara(Keys.D)
+    K-->>T: Optional(DIREITA)
+    T->>P: executar(DIREITA)
+    P-->>T: ResultadoTurno(eventos, estado)
+    T->>X: texto(evento)
+    X-->>T: frase do painel
+    Note over T: render() redesenha o estado a cada quadro,<br/>mas só keyDown muda o estado
+```
+
 ## SOLID
 
 | Princípio | Onde | Como | Limite |
@@ -158,7 +212,7 @@ sequenceDiagram
 
 | Padrão | Classe e método | Por quê |
 | --- | --- | --- |
-| Controller | `Partida.executar(Comando)` | Primeiro objeto fora da interface a receber a ação do jogador; o mesmo será usado pelas telas libGDX |
+| Controller | `Partida.executar(Comando)` | Primeiro objeto fora da interface a receber a ação do jogador; o mesmo é usado pelo console (Fase 2) e pela `TelaPartida` (Fase 3) |
 | Information Expert | `Missao.naveAtingidaPorPerigo()`, `Nave.mover()`, `Mapa.contem()` | Cada pergunta é respondida por quem tem os dados |
 | Creator | `MissaoFactory.criar()` | Tem os dados de inicialização (dificuldade, mapa, sorteio) para criar nave, passageiros e perigos |
 | Polymorphism | `Passageiro.pontuacao()`, `EstrategiaMovimento.proximaPosicao()` | Substitui `instanceof` e `switch` por tipo |
@@ -182,7 +236,7 @@ sequenceDiagram
 
 | Fase | O que reaproveita | O que entra |
 | --- | --- | --- |
-| 3 — libGDX | `domain` e `application` inteiros, copiados para `core` | Telas que traduzem tecla → `Comando` e desenham a partir de `ElementoMapa.tipo()` |
+| 3 — libGDX (feita) | `domain`, `application` e `infrastructure` inteiros, copiados para `core` | Telas que traduzem tecla → `Comando` (`MapeadorTeclas`) e desenham a partir de `ElementoMapa.tipo()` (`AparenciaElemento`) |
 | 4 — Interface gráfica | `ResultadoTurno.eventos()` | Sons e efeitos disparados por `TipoEvento`, sem duplicar regra na tela |
 | 5 — Servidor | `ResumoPartida` (dados da partida enviada), `RepositorioRanking` (ranking local do modo convidado) | Porta do servidor em `application` e adaptador HTTP no cliente; projeto Spring Boot separado |
 | 6 — Android | `Comando` | Toque → `Comando` em uma classe testável, como `InterpretadorComandos` |
@@ -193,5 +247,5 @@ sequenceDiagram
 1. `Partida.missao()` devolve a `Missao` real: o renderizador só lê, mas tecnicamente poderia chamar `nave().mover()`. Uma interface somente de leitura resolveria, ao custo de mais tipos.
 2. `MissaoFactory` decide que todo inimigo usa `MovimentoAleatorio`. Na Fase 7, a escolha da estratégia por dificuldade deve sair para um parâmetro ou tabela.
 3. `EventoPartida` usa um único `record` com campos opcionais (`passageiro`, `valor`). É simples de consumir com `switch`, mas o campo nulo exige atenção.
-4. O leitor JSON é próprio, para manter o jogo sem dependências. Na Fase 3, com Gradle multi-módulo, vale avaliar a classe `Json` do libGDX ou manter este leitor no `core`.
+4. O leitor JSON é próprio, para manter o jogo sem dependências. Na Fase 3 ele foi mantido no `core`, em `infrastructure`: usar a classe `Json` do libGDX levaria o libGDX para fora do pacote `gdx` (ADR-005).
 5. O sorteio de posições livres repete até achar uma célula vaga. Funciona porque `MissaoFactory.comporta()` garante espaço, mas fica lento se o mapa estiver quase cheio.
