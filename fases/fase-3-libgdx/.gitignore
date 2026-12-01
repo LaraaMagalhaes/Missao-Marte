@@ -1,0 +1,8 @@
+# Saídas do Gradle e da IDE, na raiz e em cada módulo (core/build, lwjgl3/build...)
+build/
+.gradle/
+bin/
+out/
+
+# Gerado ao jogar com "gradlew :lwjgl3:run"
+ranking.json
