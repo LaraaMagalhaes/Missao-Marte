@@ -15,6 +15,7 @@ import java.util.Optional;
 public class TelaMenu extends TelaBase {
 
     private static final String[] OPCOES = {
+        "1  Iniciar Nova Missão",
         "2  Visualizar Ranking Top 5",
         "3  Resetar Histórico de Ranking",
         "4  Sair do Jogo"
@@ -44,6 +45,10 @@ public class TelaMenu extends TelaBase {
 
     private boolean escolherOpcao(int tecla) {
         switch (tecla) {
+            case Keys.NUM_1:
+            case Keys.NUMPAD_1:
+                jogo.irPara(new TelaNovaPartida(jogo));
+                return true;
             case Keys.NUM_2:
             case Keys.NUMPAD_2:
                 jogo.irPara(new TelaRanking(jogo));
