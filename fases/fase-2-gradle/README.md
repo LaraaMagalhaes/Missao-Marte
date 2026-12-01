@@ -1,11 +1,14 @@
 # Fase 2 — Gradle
 
-O código da Fase 1, sem nenhuma alteração, no layout do Gradle, com Gradle Wrapper 8.7 e testes JUnit 5.
+O código da Fase 1, sem nenhuma alteração, no layout do Gradle, com Gradle Wrapper 8.7 e 76 testes JUnit 5.
+
+O registro completo da migração (origem e destino, conceitos, passo a passo, problemas encontrados, evidências e limitações) está em [`docs/tutorial.md`](docs/tutorial.md).
 
 ## Requisitos
 
 - JDK 17 a 21 (`java -version`). O Gradle 8.7 não roda com JDK 22 ou mais novo.
 - Internet na primeira execução, para o wrapper baixar o Gradle e o JUnit.
+- De preferência, um caminho de pasta sem acentos. O build funciona dentro de `Minha-Versão`, mas forçar UTF-8 na JVM do Gradle (`org.gradle.jvmargs`) quebra a execução dos testes nesse caminho (tutorial, seção 3).
 
 ## Comandos
 
@@ -17,6 +20,8 @@ Na pasta `fases/fase-2-gradle`:
 .\gradlew.bat test                   # só os testes
 .\gradlew.bat run --console=plain    # joga no terminal
 .\gradlew.bat installDist            # gera build\install\missao-marte\bin\missao-marte.bat
+.\gradlew.bat distZip                # gera build\distributions\missao-marte-1.0.0.zip
+.\gradlew.bat limparRanking          # task própria: apaga o ranking.json gerado pelo run
 ```
 
 No Linux ou macOS, use `./gradlew`. Relatório dos testes: `build/reports/tests/test/index.html`.
@@ -37,9 +42,11 @@ fase-2-gradle/
 ├── build.gradle               plugins, dependências e configuração das tasks
 ├── gradlew, gradlew.bat       scripts do wrapper
 ├── gradle/wrapper/            jar e propriedades do wrapper (versão 8.7)
+├── .gitignore                 build/, .gradle/, bin/, out/, ranking.json
+├── docs/tutorial.md           registro técnico da migração
 └── src/
     ├── main/java/...          código do jogo (idêntico à Fase 1)
-    └── test/java/...          74 testes JUnit 5
+    └── test/java/...          76 testes JUnit 5 em 16 classes
 ```
 
 ## Conceitos aplicados
@@ -75,6 +82,7 @@ O BOM `junit-bom:5.10.2` fixa a mesma versão para todos os artefatos do JUnit.
 - `run { standardInput = System.in }`: sem isso o `Scanner` do jogo não recebe o teclado.
 - `run { systemProperties ... }`: repassa `-Dmissaomarte.semente` e `-Dmissaomarte.ranking` da linha de comando para o jogo.
 - `applicationDefaultJvmArgs`: saída em UTF-8 no `run` e nos scripts do `installDist`.
+- `limparRanking`: task do tipo `Delete`, separada do `clean` para que limpar o build não apague os dados do jogador.
 
 ## Testes
 
@@ -90,6 +98,7 @@ O BOM `junit-bom:5.10.2` fixa a mesma versão para todos os artefatos do JUnit.
 | `MissaoFactoryTest` | Quantidades, sem sobreposição, semente reproduzível, mapa pequeno |
 | `ServicoRankingTest` | Só vitórias, Top 5, empate, recorde, limpeza |
 | `RepositorioRankingJsonTest` | Ida e volta, compatibilidade com o arquivo da Fase 0, arquivo corrompido |
+| `RankingEmArquivoTest` | Serviço e arquivo JSON juntos (`@TempDir`): só o Top 5 é gravado, em ordem, e lido por uma nova sessão |
 | `InterpretadorComandosTest`, `SimbolosConsoleTest` | Teclas e legenda do console |
 | `JogoConsoleTest` | Sessões completas com entrada roteirizada: menu, vitória, recorde, abortar, fim da entrada, reset |
 

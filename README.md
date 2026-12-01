@@ -10,7 +10,7 @@ Cada fase fica na própria pasta e nunca é alterada depois de concluída: a fas
 | --- | --- | --- | --- |
 | 0 — Console original | [`fases/fase-0-console`](fases/fase-0-console) | Referência à versão-base e registro do comportamento | Documentada |
 | 1 — Refatoração | [`fases/fase-1-refatoracao`](fases/fase-1-refatoracao) | Camadas `domain`, `application`, `console`, `infrastructure`; build com `javac` | Pronta para revisão |
-| 2 — Gradle | [`fases/fase-2-gradle`](fases/fase-2-gradle) | Mesmo código da Fase 1 com Gradle Wrapper e 74 testes JUnit 5 | Pronta para revisão |
+| 2 — Gradle | [`fases/fase-2-gradle`](fases/fase-2-gradle) | Mesmo código da Fase 1 com Gradle Wrapper 8.7, 76 testes JUnit 5 e [tutorial da migração](fases/fase-2-gradle/docs/tutorial.md) | Pronta para revisão |
 | 3 — libGDX | `fases/fase-3-libgdx` | Módulos `core` e `lwjgl3`, telas e ciclo de vida | A fazer |
 | 4 — Interface gráfica | `fases/fase-4-interface-grafica` | Sprites, HUD, áudio e animações | A fazer |
 | 5 — Servidor e ranking | `fases/fase-5-servidor-ranking` | `cliente/` libGDX e `servidor/` Spring Boot | A fazer |

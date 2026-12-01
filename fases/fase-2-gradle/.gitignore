@@ -1,0 +1,9 @@
+# Saídas do Gradle e da IDE (o .gitignore da raiz também cobre estes itens;
+# este arquivo deixa a fase autossuficiente se for copiada sozinha).
+build/
+.gradle/
+bin/
+out/
+
+# Gerado ao jogar com "gradlew run"
+ranking.json

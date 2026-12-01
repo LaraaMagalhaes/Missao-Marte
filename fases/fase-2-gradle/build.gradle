@@ -39,6 +39,15 @@ test {
     useJUnitPlatform()
     testLogging {
         events 'passed', 'skipped', 'failed'
-        exceptionFormat 'full'
+        // Atribuição com "=": a forma sem "=" (exceptionFormat 'full') é depreciada no Gradle 9.
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     }
+}
+
+// Task própria: apaga o ranking.json que o "run" grava na pasta da fase.
+// Fica separada do "clean" de propósito: limpar o build não deve apagar dados do jogador.
+tasks.register('limparRanking', Delete) {
+    group = 'missao marte'
+    description = 'Apaga o ranking.json gerado pelas partidas (ou o caminho de -Dmissaomarte.ranking).'
+    delete file(System.getProperty('missaomarte.ranking', 'ranking.json'))
 }

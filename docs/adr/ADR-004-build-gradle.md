@@ -21,3 +21,5 @@ A Fase 1 compila com `javac` por script. Cada integrante pode ter uma versão di
 - `gradlew clean build` funciona igual em qualquer máquina com JDK 17 a 21.
 - O Gradle 8.7 não roda com JDK 22 ou mais novo; o README avisa.
 - Na primeira execução o wrapper baixa o Gradle e o JUnit, então é preciso internet uma vez.
+- O `build.gradle` usa só atribuição com `=` (`exceptionFormat = ...`). Com isso ele roda sem avisos também no Gradle 9.8.2, o que facilita uma futura troca de versão do wrapper.
+- O UTF-8 é aplicado só na compilação e na JVM do jogo, nunca na JVM do próprio Gradle (`org.gradle.jvmargs`): no Windows, com o repositório num caminho acentuado (`Minha-Versão`), isso corrompe o classpath dos testes (`ClassNotFoundException`). Ver `fases/fase-2-gradle/docs/tutorial.md`, seção 3.
