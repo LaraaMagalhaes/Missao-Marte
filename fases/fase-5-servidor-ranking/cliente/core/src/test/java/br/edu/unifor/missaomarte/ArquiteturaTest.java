@@ -66,6 +66,18 @@ class ArquiteturaTest {
     }
 
     @Test
+    @DisplayName("domain e application não fazem rede: o HTTP fica no adaptador do pacote gdx (Fase 5)")
+    void redeSoNoAdaptador() {
+        List<String> violacoes = Stream.of("domain", "application")
+                .flatMap(ArquiteturaTest::arquivosJava)
+                .filter(arquivo -> ler(arquivo).contains("java.net"))
+                .map(Path::toString)
+                .collect(Collectors.toList());
+
+        assertTrue(violacoes.isEmpty(), "Rede fora do adaptador: " + violacoes);
+    }
+
+    @Test
     @DisplayName("regras não leem teclado nem escrevem no console")
     void entradaESaidaSoNaInterface() {
         List<String> violacoes = Stream.of("domain", "application", "infrastructure")
