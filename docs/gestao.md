@@ -24,7 +24,7 @@ O texto completo das 15 issues (descrição e critérios de aceite) está em `Is
 | MM-03 | 2 | Configurar Gradle Wrapper e build reproduzível | 1 | Em revisão: `fases/fase-2-gradle` |
 | MM-04 | 3 | Introduzir módulos core e desktop com libGDX | 2 | Em revisão: `fases/fase-3-libgdx` |
 | MM-05 | 3 | Conectar a partida à tela e aos controles desktop | 2 | Em revisão: `fases/fase-3-libgdx` (roteiro validado em 02/12; revalidar menu, pausa e entrega após a revisão) |
-| MM-06 | 4 | Sprites, HUD, movimento, colisões e áudio | 2 | Backlog |
+| MM-06 | 4 | Sprites, HUD, movimento, colisões e áudio | 2 | Em revisão: `fases/fase-4-interface-grafica` (créditos dos assets pendentes) |
 | MM-07 | 5 | API Spring Boot com cadastro, login e persistência | 3 | Backlog |
 | MM-08 | 5 | Histórico e ranking Top 10 | 3 | Backlog |
 | MM-09 | 5 | Integrar autenticação, histórico e ranking no cliente | 3 | Backlog |

@@ -12,7 +12,7 @@ Cada fase fica na própria pasta e nunca é alterada depois de concluída: a fas
 | 1 — Refatoração | [`fases/fase-1-refatoracao`](fases/fase-1-refatoracao) | Camadas `domain`, `application`, `console`, `infrastructure`; entrega na plataforma ([ADR-006](docs/adr/ADR-006-entrega-na-base.md)); build com `javac`; [tutorial com roteiro executado](fases/fase-1-refatoracao/docs/tutorial.md) | Pronta para revisão |
 | 2 — Gradle | [`fases/fase-2-gradle`](fases/fase-2-gradle) | Mesmo código da Fase 1 com Gradle Wrapper 8.7, 85 testes JUnit 5 e [tutorial da migração](fases/fase-2-gradle/docs/tutorial.md) | Pronta para revisão |
 | 3 — libGDX | [`fases/fase-3-libgdx`](fases/fase-3-libgdx) | Janela libGDX com módulos `core` e `lwjgl3`, cinco telas, menu por setas e mouse, pausa, "Como jogar", 137 testes e [tutorial](fases/fase-3-libgdx/docs/tutorial.md) | Em revisão (revalidar na janela após a revisão de 02/12) |
-| 4 — Interface gráfica | `fases/fase-4-interface-grafica` | Sprites, HUD, áudio e animações | A fazer |
+| 4 — Interface gráfica | [`fases/fase-4-interface-grafica`](fases/fase-4-interface-grafica) | Sprites da equipe, animações, efeitos, sons, HUD, interface toda clicável, 173 testes, [tutorial](fases/fase-4-interface-grafica/docs/tutorial.md) e [capturas](fases/fase-4-interface-grafica/docs/evidencias) | Em revisão (falta preencher `assets/CREDITOS.md`) |
 | 5 — Servidor e ranking | `fases/fase-5-servidor-ranking` | `cliente/` libGDX e `servidor/` Spring Boot | A fazer |
 | 6 — Android | `fases/fase-6-android` | Módulo Android, toque, servidor configurável | A fazer |
 | 7 — Evolução livre | `fases/fase-7-evolucao` | Melhoria própria com testes | A fazer |
