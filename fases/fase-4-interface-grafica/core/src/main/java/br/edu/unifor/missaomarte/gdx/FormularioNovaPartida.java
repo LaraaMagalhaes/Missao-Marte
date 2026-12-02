@@ -57,6 +57,12 @@ public final class FormularioNovaPartida {
         mudarDificuldade(DIFICULDADES.length - 1);
     }
 
+    /** Escolha direta (clique no botão da dificuldade); amplia o mapa se ele ficar pequeno demais. */
+    public void selecionar(Dificuldade escolhida) {
+        dificuldade = java.util.Objects.requireNonNull(escolhida, "dificuldade");
+        raio = Math.max(raio, raioMinimo());
+    }
+
     public void aumentarMapa() {
         raio = Math.min(raio + 1, RAIO_MAXIMO_NA_TELA);
     }

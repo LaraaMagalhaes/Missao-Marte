@@ -68,6 +68,8 @@ class PainelDeBotoesTest {
     void rotuloETamanho() {
         voltar.rotulo("Menu");
         assertEquals("Menu", voltar.rotulo());
+        voltar.estilo(Estilo.PRINCIPAL);
+        assertEquals(Estilo.PRINCIPAL, voltar.estilo());
         assertThrows(IllegalArgumentException.class,
                 () -> new Botao("x", 0f, 0f, 0f, 10f, Estilo.ICONE, () -> { }));
     }

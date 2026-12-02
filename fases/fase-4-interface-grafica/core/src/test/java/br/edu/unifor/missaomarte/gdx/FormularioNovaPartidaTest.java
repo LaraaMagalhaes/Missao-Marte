@@ -110,6 +110,18 @@ class FormularioNovaPartidaTest {
         assertTrue(MissaoFactory.comporta(Dificuldade.DIFICIL, formulario.mapa()));
     }
 
+    @Test
+    @DisplayName("escolher a dificuldade direto também respeita o mapa mínimo")
+    void selecionarDireto() {
+        for (int i = 0; i < 20; i++) {
+            formulario.diminuirMapa();
+        }
+        formulario.selecionar(Dificuldade.DIFICIL);
+
+        assertEquals(Dificuldade.DIFICIL, formulario.dificuldade());
+        assertTrue(MissaoFactory.comporta(Dificuldade.DIFICIL, formulario.mapa()));
+    }
+
     private void digitar(String texto) {
         texto.chars().forEach(c -> formulario.digitar((char) c));
     }

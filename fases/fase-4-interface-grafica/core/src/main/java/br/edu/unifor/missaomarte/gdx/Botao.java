@@ -25,7 +25,7 @@ public final class Botao {
     private final float y;
     private final float largura;
     private final float altura;
-    private final Estilo estilo;
+    private Estilo estilo;
     private final Runnable acao;
     private String rotulo;
     private boolean habilitado = true;
@@ -94,5 +94,10 @@ public final class Botao {
 
     public Estilo estilo() {
         return estilo;
+    }
+
+    /** Troca a aparência (ex.: destacar a opção escolhida num grupo de botões). */
+    public void estilo(Estilo novo) {
+        estilo = Objects.requireNonNull(novo, "estilo");
     }
 }
