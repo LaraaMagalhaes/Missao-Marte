@@ -59,9 +59,12 @@ public class RenderizadorMapa {
         }
 
         Nave nave = missao.nave();
-        terminal.escrever("Nave em (%d,%d) | Pontos: %d | Vidas: %d | A bordo: %d/%d | Restantes: %d",
+        // Os três números de passageiros fecham com o total: restantes + a bordo + entregues.
+        terminal.escrever("Nave em (%d,%d) | Pontos: %d | Vidas: %d | A bordo: %d/%d | Entregues: %d/%d | Restantes: %d",
                 nave.posicao().x(), nave.posicao().y(), partida.pontuacao(), nave.vidas(),
-                nave.quantidadeABordo(), nave.capacidade(), missao.passageirosNaSuperficie().size());
+                nave.quantidadeABordo(), nave.capacidade(),
+                missao.passageirosEntregues().size(), missao.totalPassageiros(),
+                missao.passageirosNaSuperficie().size());
     }
 
     // Pinta do menos para o mais prioritário, para que o último sobrescreva:

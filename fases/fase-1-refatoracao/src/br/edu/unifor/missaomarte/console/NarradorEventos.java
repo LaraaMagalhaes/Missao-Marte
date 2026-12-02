@@ -12,7 +12,9 @@ public class NarradorEventos {
             case PASSAGEIRO_EMBARCADO -> String.format("Passageiro %s embarcado com sucesso! +%d pontos!",
                     evento.passageiro(), evento.valor());
             case SEM_PASSAGEIRO_NA_POSICAO -> "Nenhum passageiro nesta posição.";
-            case NAVE_CHEIA -> "Nave cheia! Não há espaço para mais passageiros.";
+            case NAVE_CHEIA -> "Nave cheia! Leve os passageiros à plataforma 'L' em (0,0) para liberar espaço.";
+            case PASSAGEIROS_ENTREGUES -> String.format(
+                    "Plataforma alcançada! %d passageiro(s) desembarcado(s) em segurança.", evento.valor());
             case COLISAO -> String.format("Alerta! Colisão detectada! Vidas restantes: %d", evento.valor());
             case NAVE_DESTRUIDA -> "GAME OVER! A nave foi destruída.";
             case PONTUACAO_ESGOTADA -> "Combustível/Pontuação zerada! Missão perdida.";
