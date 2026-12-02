@@ -7,6 +7,7 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -53,5 +54,24 @@ public abstract class TesteDeApi {
 
     protected static String bearer(String token) {
         return "Bearer " + token;
+    }
+
+    /** POST /api/partidas com uma partida válida, variando só resultado, pontos e duração. */
+    protected ResultActions enviarPartida(String token, String resultado, int pontos, long duracao) throws Exception {
+        Map<String, Object> corpo = Map.of(
+                "dificuldade", "MEDIO",
+                "resultado", resultado,
+                "pontuacao", pontos,
+                "movimentos", 25,
+                "passageirosEntregues", 5,
+                "duracaoSegundos", duracao);
+        return enviarCorpo(token, corpo);
+    }
+
+    protected ResultActions enviarCorpo(String token, Object corpo) throws Exception {
+        return mvc.perform(post("/api/partidas")
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(corpo)));
     }
 }
