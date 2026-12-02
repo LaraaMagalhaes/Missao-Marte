@@ -10,8 +10,11 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 /**
- * Cenário de uma partida: mapa, nave, plataforma, passageiros na superfície e perigos.
+ * Cenário de uma partida: mapa, nave, plataforma, passageiros e perigos.
  * Garante na criação que todos os elementos estão dentro do mapa e em células distintas.
+ *
+ * <p>Cada passageiro está sempre em um, e só um, destes lugares: na superfície, a bordo da nave
+ * ou entregue na plataforma. Por isso {@code superfície + a bordo + entregues = total}.
  */
 public class Missao {
 
@@ -21,6 +24,7 @@ public class Missao {
     private final List<Passageiro> naSuperficie;
     private final List<Asteroide> asteroides;
     private final List<Inimigo> inimigos;
+    private final List<Passageiro> entregues = new ArrayList<>();
     private final int totalPassageiros;
 
     public Missao(Mapa mapa, Nave nave, List<Passageiro> passageiros,
@@ -71,6 +75,20 @@ public class Missao {
         return true;
     }
 
+    /**
+     * Com a nave na plataforma, todos os passageiros a bordo desembarcam e passam a contar como
+     * entregues, liberando a capacidade da nave (ADR-006). Devolve quem desembarcou; vazio se a
+     * nave estiver fora da plataforma ou sem ninguém a bordo.
+     */
+    public List<Passageiro> desembarcarNaPlataforma() {
+        if (!naveNaPlataforma()) {
+            return List.of();
+        }
+        List<Passageiro> desembarcados = nave.desembarcarTodos();
+        entregues.addAll(desembarcados);
+        return desembarcados;
+    }
+
     public void moverInimigos() {
         inimigos.forEach(inimigo -> inimigo.mover(mapa));
     }
@@ -79,8 +97,14 @@ public class Missao {
         return perigos().anyMatch(perigo -> perigo.atinge(nave.posicao()));
     }
 
+    /** Ninguém mais na superfície (pode ainda haver gente a bordo, esperando a entrega). */
     public boolean todosEmbarcados() {
         return naSuperficie.isEmpty();
+    }
+
+    /** Todos os passageiros da missão já desembarcaram na plataforma. */
+    public boolean todosEntregues() {
+        return entregues.size() == totalPassageiros;
     }
 
     public boolean naveNaPlataforma() {
@@ -105,6 +129,10 @@ public class Missao {
 
     public List<Passageiro> passageirosNaSuperficie() {
         return Collections.unmodifiableList(naSuperficie);
+    }
+
+    public List<Passageiro> passageirosEntregues() {
+        return Collections.unmodifiableList(entregues);
     }
 
     public List<Asteroide> asteroides() {

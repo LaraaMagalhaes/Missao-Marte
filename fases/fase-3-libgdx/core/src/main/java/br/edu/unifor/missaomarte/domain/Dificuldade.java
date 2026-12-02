@@ -1,27 +1,33 @@
 package br.edu.unifor.missaomarte.domain;
 
 /**
- * Níveis da missão e os parâmetros de cada um. Os valores são os da versão original
- * (Fase 0) e ficam reunidos aqui, em vez de espalhados em vários switch.
+ * Níveis da missão e os parâmetros de cada um, reunidos aqui em vez de espalhados em vários switch.
+ *
+ * <p>Pontos iniciais e quantidades são os da versão original (Fase 0). A capacidade da nave
+ * por dificuldade entrou na Fase 1 (ADR-006): na Fase 0 ela era sempre 5, maior que qualquer
+ * quantidade de passageiros, e o desembarque na plataforma nunca fazia diferença.
  */
 public enum Dificuldade {
-    FACIL("Fácil", 30, 4, 1, 1),
-    MEDIO("Médio", 20, 5, 2, 2),
-    DIFICIL("Difícil", 45, 5, 3, 3);
+    //       rótulo     pontos  passageiros  asteroides  inimigos  capacidade da nave
+    FACIL("Fácil",     30,     4,           1,          1,        4),
+    MEDIO("Médio",     20,     5,           2,          2,        3),
+    DIFICIL("Difícil", 45,     5,           3,          3,        2);
 
     private final String rotulo;
     private final int pontuacaoInicial;
     private final int quantidadePassageiros;
     private final int quantidadeAsteroides;
     private final int quantidadeInimigos;
+    private final int capacidadeNave;
 
     Dificuldade(String rotulo, int pontuacaoInicial, int quantidadePassageiros,
-                int quantidadeAsteroides, int quantidadeInimigos) {
+                int quantidadeAsteroides, int quantidadeInimigos, int capacidadeNave) {
         this.rotulo = rotulo;
         this.pontuacaoInicial = pontuacaoInicial;
         this.quantidadePassageiros = quantidadePassageiros;
         this.quantidadeAsteroides = quantidadeAsteroides;
         this.quantidadeInimigos = quantidadeInimigos;
+        this.capacidadeNave = capacidadeNave;
     }
 
     /** Aceita "facil", "fácil", "dificil", "difícil" e "medio" em qualquer caixa; o resto vira MEDIO. */
@@ -55,6 +61,16 @@ public enum Dificuldade {
 
     public int quantidadeInimigos() {
         return quantidadeInimigos;
+    }
+
+    /** Quantos passageiros cabem na nave ao mesmo tempo. Abaixo do total, a missão exige mais de uma viagem. */
+    public int capacidadeNave() {
+        return capacidadeNave;
+    }
+
+    /** Menor número de viagens até a plataforma para entregar todos os passageiros. */
+    public int viagensNecessarias() {
+        return (quantidadePassageiros + capacidadeNave - 1) / capacidadeNave;
     }
 
     public int quantidadeElementos() {

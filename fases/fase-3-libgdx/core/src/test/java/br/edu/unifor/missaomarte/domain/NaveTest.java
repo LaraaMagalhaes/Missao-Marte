@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -50,6 +51,24 @@ class NaveTest {
         assertTrue(nave.estaCheia());
         assertFalse(nave.embarcar(new Professor("Dr. B", new Posicao(0, 1))));
         assertEquals(1, nave.quantidadeABordo());
+    }
+
+    @Test
+    @DisplayName("desembarcar esvazia a nave, devolve os passageiros na ordem e libera a capacidade")
+    void desembarcarTodos() {
+        Nave nave = new Nave("T-1", 2, Posicao.ORIGEM);
+        Passageiro primeiro = new Professor("Dr. Silva", new Posicao(1, 1));
+        Passageiro segundo = new Astronauta("Ast. Maria", new Posicao(2, 2));
+        nave.embarcar(primeiro);
+        nave.embarcar(segundo);
+        assertTrue(nave.estaCheia());
+
+        List<Passageiro> desembarcados = nave.desembarcarTodos();
+
+        assertEquals(List.of(primeiro, segundo), desembarcados);
+        assertEquals(0, nave.quantidadeABordo());
+        assertFalse(nave.estaCheia());
+        assertTrue(nave.desembarcarTodos().isEmpty());
     }
 
     @Test

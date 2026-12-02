@@ -8,7 +8,8 @@ import java.util.Objects;
  * decide como mostrar (texto no console, som e animação na versão gráfica).
  *
  * @param passageiro nome do passageiro envolvido, quando houver
- * @param valor      pontos ganhos no embarque ou vidas restantes após uma colisão
+ * @param valor      pontos ganhos no embarque, vidas restantes após uma colisão
+ *                   ou quantidade de passageiros entregues na plataforma
  */
 public record EventoPartida(TipoEvento tipo, String passageiro, int valor) {
 
@@ -22,6 +23,10 @@ public record EventoPartida(TipoEvento tipo, String passageiro, int valor) {
 
     public static EventoPartida embarque(Passageiro passageiro) {
         return new EventoPartida(TipoEvento.PASSAGEIRO_EMBARCADO, passageiro.nome(), passageiro.pontuacao());
+    }
+
+    public static EventoPartida entrega(int quantidade) {
+        return new EventoPartida(TipoEvento.PASSAGEIROS_ENTREGUES, null, quantidade);
     }
 
     public static EventoPartida colisao(int vidasRestantes) {

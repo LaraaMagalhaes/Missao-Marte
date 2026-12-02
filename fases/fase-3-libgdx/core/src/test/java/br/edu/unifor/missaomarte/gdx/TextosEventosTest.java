@@ -25,9 +25,15 @@ class TextosEventosTest {
     }
 
     @Test
-    @DisplayName("colisão mostra as vidas restantes")
+    @DisplayName("colisão mostra a penalidade em pontos e as vidas restantes")
     void colisao() {
-        assertEquals("Colisão detectada! Vidas restantes: 2.", textos.texto(EventoPartida.colisao(2)));
+        assertEquals("Colisão! -5 pontos. Vidas restantes: 2.", textos.texto(EventoPartida.colisao(2)));
+    }
+
+    @Test
+    @DisplayName("entrega na plataforma mostra quantos passageiros desembarcaram")
+    void entrega() {
+        assertEquals("Plataforma alcançada! 3 passageiro(s) entregue(s).", textos.texto(EventoPartida.entrega(3)));
     }
 
     // Um caractere que a fonte não tem (os emojis do console, por exemplo) some da tela

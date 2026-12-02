@@ -89,7 +89,7 @@ class PartidaTest {
     }
 
     @Test
-    @DisplayName("colisão tira uma vida e o asteroide continua no lugar")
+    @DisplayName("cada colisão tira uma vida e 5 pontos, e o asteroide continua no lugar")
     void colisaoComAsteroide() {
         Missao missao = CenarioDeTeste.mapaDeRaio(2).asteroideEm(1, 0).professorEm(2, 2).criar();
         Partida partida = partida(Dificuldade.MEDIO, missao);
@@ -101,7 +101,23 @@ class PartidaTest {
         assertEquals(2, primeira.eventos().get(0).valor());
         assertTrue(segunda.contem(TipoEvento.COLISAO));
         assertEquals(1, missao.nave().vidas());
-        assertEquals(19, partida.pontuacao());
+        assertEquals(20 - 1 - 2 * Partida.PENALIDADE_COLISAO, partida.pontuacao());
+    }
+
+    @Test
+    @DisplayName("colisão que zera a pontuação também encerra em derrota")
+    void colisaoZeraPontuacao() {
+        Missao missao = CenarioDeTeste.mapaDeRaio(2).asteroideEm(1, 0).professorEm(2, 2).criar();
+        Partida partida = partida(Dificuldade.MEDIO, missao);
+        for (int i = 0; i < 14; i++) {
+            partida.executar(i % 2 == 0 ? Comando.CIMA : Comando.BAIXO);
+        }
+        assertEquals(6, partida.pontuacao());
+
+        partida.executar(Comando.DIREITA); // vai para o asteroide: -1 do movimento, -5 da colisão
+
+        assertEquals(0, partida.pontuacao());
+        assertEquals(EstadoPartida.DERROTA, partida.estado());
     }
 
     @Test
@@ -135,8 +151,8 @@ class PartidaTest {
     }
 
     @Test
-    @DisplayName("com todos a bordo, a vitória só vem ao voltar para a plataforma")
-    void vitoriaExigeRetornoAPlataforma() {
+    @DisplayName("com todos a bordo, a vitória só vem ao entregá-los na plataforma")
+    void vitoriaExigeEntregaNaPlataforma() {
         Missao missao = CenarioDeTeste.mapaDeRaio(2).engenheiroEm(1, 0).criar();
         Partida partida = partida(Dificuldade.FACIL, missao);
 
@@ -147,9 +163,51 @@ class PartidaTest {
 
         ResultadoTurno retorno = partida.executar(Comando.ESQUERDA);
 
+        assertTrue(retorno.contem(TipoEvento.PASSAGEIROS_ENTREGUES));
+        assertEquals(1, retorno.eventos().get(0).valor());
         assertTrue(retorno.contem(TipoEvento.MISSAO_CUMPRIDA));
         assertEquals(EstadoPartida.VITORIA, partida.estado());
         assertEquals(30 - 2 + 15, partida.pontuacao());
+    }
+
+    @Test
+    @DisplayName("entregar parte dos passageiros libera a nave, mas não vence a partida")
+    void entregaParcialLiberaCapacidade() {
+        Missao missao = CenarioDeTeste.mapaDeRaio(2).capacidade(1).professorEm(1, 0).engenheiroEm(2, 0).criar();
+        Partida partida = partida(Dificuldade.MEDIO, missao);
+
+        partida.executar(Comando.DIREITA);
+        partida.executar(Comando.EMBARCAR);
+        partida.executar(Comando.DIREITA);
+        assertTrue(partida.executar(Comando.EMBARCAR).contem(TipoEvento.NAVE_CHEIA));
+
+        partida.executar(Comando.ESQUERDA);                        // (1,0)
+        ResultadoTurno entrega = partida.executar(Comando.ESQUERDA); // (0,0): plataforma
+        assertTrue(entrega.contem(TipoEvento.PASSAGEIROS_ENTREGUES));
+        assertFalse(entrega.contem(TipoEvento.MISSAO_CUMPRIDA));
+        assertEquals(EstadoPartida.EM_ANDAMENTO, partida.estado());
+        assertEquals(0, missao.nave().quantidadeABordo());
+
+        partida.executar(Comando.DIREITA);
+        partida.executar(Comando.DIREITA);
+        assertTrue(partida.executar(Comando.EMBARCAR).contem(TipoEvento.PASSAGEIRO_EMBARCADO));
+        partida.executar(Comando.ESQUERDA);
+        ResultadoTurno fim = partida.executar(Comando.ESQUERDA);
+
+        assertTrue(fim.contem(TipoEvento.MISSAO_CUMPRIDA));
+        assertEquals(2, partida.resumo().passageirosResgatados());
+    }
+
+    @Test
+    @DisplayName("a plataforma vazia não gera evento de entrega")
+    void plataformaSemPassageiros() {
+        Missao missao = CenarioDeTeste.mapaDeRaio(2).professorEm(2, 2).criar();
+        Partida partida = partida(Dificuldade.MEDIO, missao);
+
+        partida.executar(Comando.DIREITA);
+        ResultadoTurno resultado = partida.executar(Comando.ESQUERDA);
+
+        assertFalse(resultado.contem(TipoEvento.PASSAGEIROS_ENTREGUES));
     }
 
     @Test

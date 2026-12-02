@@ -17,10 +17,15 @@ import java.util.Optional;
  * Coordena uma partida turno a turno. Não lê teclado nem escreve na tela:
  * recebe um {@link Comando} e devolve o que aconteceu em um {@link ResultadoTurno}.
  *
- * <p>Ordem de um turno (igual à versão original): ação do jogador, movimento dos
- * inimigos, colisão, pontuação zerada e, por fim, objetivo da missão.
+ * <p>Ordem de um turno: ação do jogador, desembarque na plataforma, movimento dos inimigos,
+ * colisão, pontuação zerada e, por fim, objetivo da missão. É a ordem da versão original com
+ * o desembarque acrescentado logo depois da ação (ADR-006): quem chega à plataforma entrega
+ * os passageiros antes de os inimigos se moverem.
  */
 public class Partida {
+
+    /** Pontos perdidos em cada colisão, além da vida (ADR-006; na Fase 0 a colisão só tirava a vida). */
+    public static final int PENALIDADE_COLISAO = 5;
 
     private final String piloto;
     private final Dificuldade dificuldade;
@@ -62,6 +67,7 @@ public class Partida {
             embarcar(eventos);
         }
 
+        desembarcar(eventos);
         missao.moverInimigos();
         verificarColisao(eventos);
         verificarPontuacao(eventos);
@@ -90,12 +96,20 @@ public class Partida {
         eventos.add(EventoPartida.embarque(passageiro.get()));
     }
 
+    private void desembarcar(List<EventoPartida> eventos) {
+        List<Passageiro> entregues = missao.desembarcarNaPlataforma();
+        if (!entregues.isEmpty()) {
+            eventos.add(EventoPartida.entrega(entregues.size()));
+        }
+    }
+
     private void verificarColisao(List<EventoPartida> eventos) {
         if (!missao.naveAtingidaPorPerigo()) {
             return;
         }
         Nave nave = missao.nave();
         nave.perderVida();
+        pontuacao -= PENALIDADE_COLISAO;
         if (nave.foiDestruida()) {
             eventos.add(EventoPartida.de(TipoEvento.NAVE_DESTRUIDA));
             encerrar(EstadoPartida.DERROTA);
@@ -111,15 +125,16 @@ public class Partida {
         }
     }
 
-    // Vitória exige os dois: ninguém mais na superfície e a nave de volta à plataforma.
+    // Vitória: todos os passageiros entregues na plataforma. Se a superfície já está vazia mas
+    // ainda há gente a bordo, lembra o jogador de voltar (mesmo aviso da versão original).
     private void verificarObjetivo(List<EventoPartida> eventos) {
-        if (estado.encerrada() || !missao.todosEmbarcados()) {
+        if (estado.encerrada()) {
             return;
         }
-        if (missao.naveNaPlataforma()) {
+        if (missao.todosEntregues()) {
             eventos.add(EventoPartida.de(TipoEvento.MISSAO_CUMPRIDA));
             encerrar(EstadoPartida.VITORIA);
-        } else {
+        } else if (missao.todosEmbarcados()) {
             eventos.add(EventoPartida.de(TipoEvento.RETORNE_A_PLATAFORMA));
         }
     }
@@ -133,7 +148,7 @@ public class Partida {
 
     public ResumoPartida resumo() {
         return new ResumoPartida(piloto, dificuldade, pontuacao, movimentos,
-                missao.nave().quantidadeABordo(), duracaoSegundos(), estado);
+                missao.passageirosEntregues().size(), duracaoSegundos(), estado);
     }
 
     public long duracaoSegundos() {

@@ -1,6 +1,7 @@
 package br.edu.unifor.missaomarte.gdx;
 
 import br.edu.unifor.missaomarte.application.EventoPartida;
+import br.edu.unifor.missaomarte.application.Partida;
 
 /**
  * Texto mostrado no painel da tela para cada evento de turno.
@@ -19,11 +20,14 @@ public final class TextosEventos {
         return switch (evento.tipo()) {
             case PASSAGEIRO_EMBARCADO -> String.format("%s embarcou! +%d pontos.", evento.passageiro(), evento.valor());
             case SEM_PASSAGEIRO_NA_POSICAO -> "Nenhum passageiro nesta posição.";
-            case NAVE_CHEIA -> "Nave cheia! Não há espaço para mais passageiros.";
-            case COLISAO -> String.format("Colisão detectada! Vidas restantes: %d.", evento.valor());
+            case NAVE_CHEIA -> "Nave cheia! Leve os passageiros à plataforma L para liberar espaço.";
+            case PASSAGEIROS_ENTREGUES -> String.format("Plataforma alcançada! %d passageiro(s) entregue(s).",
+                    evento.valor());
+            case COLISAO -> String.format("Colisão! -%d pontos. Vidas restantes: %d.",
+                    Partida.PENALIDADE_COLISAO, evento.valor());
             case NAVE_DESTRUIDA -> "GAME OVER! A nave foi destruída.";
             case PONTUACAO_ESGOTADA -> "Combustível/pontuação zerada! Missão perdida.";
-            case RETORNE_A_PLATAFORMA -> "Todos a bordo! Volte à plataforma L em (0,0) para decolar.";
+            case RETORNE_A_PLATAFORMA -> "Ninguém mais na superfície! Leve todos à plataforma L em (0,0).";
             case MISSAO_CUMPRIDA -> "Decolagem autorizada! Missão cumprida!";
             case MISSAO_ABORTADA -> "Missão abortada pelo piloto.";
         };
