@@ -1,0 +1,42 @@
+package br.edu.unifor.missaomarte.servidor;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.Map;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Base dos testes de API: sobe o servidor inteiro com o banco em memória e chama as rotas pelo
+ * MockMvc, sem rede. {@code @Transactional} desfaz o que cada teste gravou.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@Transactional
+public abstract class TesteDeApi {
+
+    protected static final String SENHA = "senha-secreta-1";
+
+    @Autowired
+    protected MockMvc mvc;
+
+    @Autowired
+    protected ObjectMapper json;
+
+    /** POST com corpo JSON montado pelo Jackson (aspas e barras escapadas corretamente). */
+    protected ResultActions postar(String rota, Object corpo) throws Exception {
+        return mvc.perform(post(rota)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json.writeValueAsString(corpo)));
+    }
+
+    protected ResultActions cadastrar(String nome, String senha) throws Exception {
+        return postar("/api/usuarios", Map.of("nome", nome, "senha", senha));
+    }
+}
