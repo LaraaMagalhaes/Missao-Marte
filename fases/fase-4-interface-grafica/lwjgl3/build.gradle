@@ -31,3 +31,17 @@ run {
         jvmArgs '-XstartOnFirstThread'
     }
 }
+
+// Ferramenta de evidências: abre o jogo, percorre as telas sozinha e salva capturas PNG em
+// docs/evidencias/. Usa semente fixa, ranking temporário e som desligado.
+tasks.register('capturarTelas', JavaExec) {
+    group = 'missao marte'
+    description = 'Abre o jogo, percorre as telas automaticamente e salva capturas em docs/evidencias/.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'br.edu.unifor.missaomarte.gdx.CapturaDeTelas'
+    workingDir = rootProject.projectDir
+    args rootProject.file('docs/evidencias').path
+    if (System.getProperty('os.name').toLowerCase().contains('mac')) {
+        jvmArgs '-XstartOnFirstThread'
+    }
+}
