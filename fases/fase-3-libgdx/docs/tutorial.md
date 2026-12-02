@@ -8,22 +8,24 @@ Registro técnico da Fase 3: como o jogo de console da Fase 2 passou a ter uma j
 
 - Um projeto Gradle de módulo único, com plugin `application`.
 - Interface de texto no pacote `console` (`JogoConsole`, `Terminal`, `RenderizadorMapa`...), iniciada por `Main`.
-- 76 testes, 13 deles do console.
+- 85 testes, 13 deles do console (76 antes das regras do ADR-006).
 
 ### Depois (Fase 3)
 
 - Projeto **multi-módulo**: `core` (o jogo, independente de plataforma) e `lwjgl3` (só o lançador da janela desktop).
 - `domain`, `application` e `infrastructure` copiados **sem alteração** para o `core`.
-- Novo pacote `gdx` no `core`: a aplicação libGDX, quatro telas e classes de conversão testáveis.
-- O console e o `Main` não fazem parte desta fase. Continuam funcionando na Fase 2, que não foi alterada.
-- 110 testes, nenhum abre janela.
+- Novo pacote `gdx` no `core`: a aplicação libGDX, cinco telas (menu, como jogar, nova missão, partida, ranking) e classes de apoio testáveis.
+- Evoluções de interface que não existiam no console: menu por setas e mouse, tela "Como jogar" gerada a partir das regras e pausa (`P` ou janela minimizada) que não conta no tempo da partida.
+- O console e o `Main` não fazem parte desta fase. Continuam funcionando na Fase 2.
+- 137 testes, nenhum abre janela.
 
 ### Equivalências
 
 | Fase 2 | Fase 3 |
 | --- | --- |
 | `Main` (monta as dependências) | `lwjgl3/LancadorDesktop` (composition root do desktop) |
-| `JogoConsole` (menu e fluxo) | `MissaoMarteJogo` + `TelaMenu`, `TelaNovaPartida`, `TelaPartida`, `TelaRanking` |
+| `JogoConsole` (menu e fluxo) | `MissaoMarteJogo` + `TelaMenu`, `TelaComoJogar`, `TelaNovaPartida`, `TelaPartida`, `TelaRanking` |
+| menu numerado lido do teclado | `MenuPrincipal` (números, setas e mouse) + `TelaMenu` |
 | `Terminal` (`Scanner` e `System.out`) | `InputProcessor` de cada tela + `RecursosGraficos` (batch, fonte, formas) |
 | `InterpretadorComandos` (texto → `Comando`) | `MapeadorTeclas` (código de tecla → `Comando`) |
 | `RenderizadorMapa` (mapa em caracteres) | `TelaPartida` com `ShapeRenderer` e `BitmapFont`, posicionada por `GradeTela` |
@@ -31,6 +33,8 @@ Registro técnico da Fase 3: como o jogo de console da Fase 2 passou a ter uma j
 | `NarradorEventos` (evento → frase) | `TextosEventos` (evento → frase sem emoji) |
 | perguntas de nome, dificuldade e tamanho | `FormularioNovaPartida` + `TelaNovaPartida` |
 | estatísticas e recorde após vitória | `ResultadoVitoria` + `TelaRanking` |
+| `Clock` do sistema passado à `Partida` | `RelogioPausavel`, um por partida, para a pausa |
+| não existia | `GuiaDoJogo` + `TelaComoJogar` |
 | `gradlew run` | `gradlew :lwjgl3:run` |
 
 ### Arquitetura antes
@@ -203,6 +207,22 @@ A tela não decide qual tecla faz o quê; ela pergunta ao `MapeadorTeclas` e ent
 
 O enunciado pede no mínimo os testes de tecla e de coordenada. Foram extraídas também `FormularioNovaPartida`, `TextosEventos`, `AparenciaElemento` e `ResultadoVitoria`: tudo o que tem decisão (limite do nome, tamanho mínimo do mapa por dificuldade, mensagem de recorde, legenda) ficou fora das telas e coberto por testes. As telas só repassam teclas e desenham.
 
+### Regras de entrega na plataforma (ADR-006)
+
+Durante a revisão da Fase 3 a equipe comparou o projeto com o enunciado da Fase 1 e encontrou exigências que a Fase 0 não cumpria: desembarque na base liberando a capacidade, vitória só com todos entregues, indicadores que fecham com o total, capacidade coerente com a dificuldade e colisão que tira pontos. Elas foram implementadas **na Fase 1** e copiadas para as Fases 2 e 3, de modo que as três continuam com as mesmas regras ([ADR-006](../../../docs/adr/ADR-006-entrega-na-base.md)). Na Fase 3 isso exigiu apenas: o texto do novo evento em `TextosEventos` (o compilador acusou a falta, porque o `switch` é exaustivo), o indicador "Entregues" no painel e a capacidade na tela de nova missão.
+
+### Pausa sem mexer na regra (`RelogioPausavel`)
+
+A `Partida` mede a duração com o `Clock` que recebe no construtor (DIP, desde a Fase 1). Para pausar, a tela de nova missão cria um `RelogioPausavel` por partida e o entrega à `Partida` e à `TelaPartida`. `P` congela o relógio e bloqueia os turnos; minimizar a janela também, porque `TelaPartida.pause()` é chamado pelo ciclo de vida. Resultado: o tempo pausado não entra na duração nem no ranking, e nenhuma classe de `application` mudou. Pausar não virou `Comando`: é uma ação da interface, não da regra.
+
+### "Como jogar" gerado das regras (`GuiaDoJogo`)
+
+O texto da tela não tem números escritos à mão. `GuiaDoJogo` lê pontos iniciais, quantidades e capacidade de `Dificuldade`, a penalidade de `Partida.PENALIDADE_COLISAO`, o valor de cada passageiro da própria classe, as teclas do `MapeadorTeclas` e o tamanho do ranking de `ServicoRanking.LIMITE`. Se uma regra mudar, o guia acompanha, e o `GuiaDoJogoTest` confere os valores.
+
+### Menu por setas e mouse (`MenuPrincipal`)
+
+A seleção, a volta nas pontas, os atalhos de 1 a 5 e a pergunta "qual opção está sob este ponto" ficam em `MenuPrincipal`, em unidades do mundo. A tela só converte a posição do mouse com `viewport.unproject` (`RecursosGraficos.paraMundo`), o que desconta a escala e as faixas do `FitViewport`, e desenha a faixa destacada. A mesma conta servirá ao toque no Android. A numeração mudou em relação ao console para incluir "Como Jogar": 1 Iniciar, 2 Como Jogar, 3 Ranking, 4 Resetar, 5 Sair.
+
 ### Tamanho do mapa escolhido pelo jogador
 
 O console perguntava o tamanho do mapa, e a janela mantém isso: setas `↑` `↓` na tela de nova missão, a partir do mínimo que a dificuldade exige (`MissaoFactory.raioMinimo`, a mesma regra que impede o travamento da Fase 0). O máximo na janela é 10 (21 x 21 células). O domínio aceita até 50, mas com mais células a letra deixa de caber; esse é um limite da interface, registrado em `FormularioNovaPartida.RAIO_MAXIMO_NA_TELA`.
@@ -211,11 +231,12 @@ O console perguntava o tamanho do mapa, e a janela mantém isso: setas `↑` `�
 
 | Padrão ou princípio | Onde | Avaliação |
 | --- | --- | --- |
-| **State** | `MissaoMarteJogo` (contexto) e as quatro telas (estados); `irPara` troca o estado | Segue: cada estado tem entrada e desenho próprios, e a troca é feita pelos próprios estados |
+| **State** | `MissaoMarteJogo` (contexto) e as cinco telas (estados); `irPara` troca o estado | Segue: cada estado tem entrada e desenho próprios, e a troca é feita pelos próprios estados |
 | **Template Method** | `TelaBase.render()` é final e chama `desenhar()`; `show()` chama `criarEntrada()` | Segue: o esqueleto fica na base, e os passos variáveis, nas subclasses |
 | **Injeção de dependência** (manual) | `MissaoMarteJogo(fabrica, ranking, relogio)`, montado em `LancadorDesktop` | Segue, sem framework: o jogo não cria suas dependências |
 | **Composition root** | `LancadorDesktop` | Segue: único lugar que escolhe classes concretas |
-| **Pure Fabrication** (GRASP) | `GradeTela`, `MapeadorTeclas`, `FormularioNovaPartida` | Segue: classes que não representam nada do domínio e existem para tirar responsabilidade das telas |
+| **Pure Fabrication** (GRASP) | `GradeTela`, `MapeadorTeclas`, `FormularioNovaPartida`, `MenuPrincipal`, `GuiaDoJogo` | Segue: classes que não representam nada do domínio e existem para tirar responsabilidade das telas |
+| **Decorator** (GoF) | `RelogioPausavel` envolve outro `Clock` | Segue: é um `Clock`, recebe um `Clock` e acrescenta a pausa sem que a `Partida` perceba a diferença |
 | **Controller** (GRASP) | `TelaPartida` recebe a entrada e delega à `Partida` | Segue na entrada; a mesma classe também desenha, então não é um controlador "puro" |
 | **Adapter** | `MapeadorTeclas` | **Só se parece**: converte um formato em outro, mas não implementa uma interface-alvo existente para encaixar uma classe incompatível. É uma tabela de tradução |
 | **Observer** | `InputAdapter` registrado em `Gdx.input` | **É do libGDX**, não do projeto: as telas só se inscrevem. O Observer do próprio jogo (eventos → som) fica para a Fase 4 |
@@ -233,7 +254,12 @@ Cada passo virou um commit pequeno, que compila (ver `git log -- fases/fase-3-li
 5. **Base gráfica.** `RecursosGraficos` e `TelaBase`.
 6. **Telas.** `MissaoMarteJogo` com menu e ranking; depois `TelaPartida`; depois `TelaNovaPartida` e a opção 1 do menu.
 7. **Lançador.** `LancadorDesktop` no `lwjgl3`. `gradlew clean build`: 110 testes.
-8. **Execução.** `gradlew :lwjgl3:run "-Dmissaomarte.semente=1"`: a janela abriu e o log registrou o ciclo da seção 2.
+8. **Execução.** `gradlew :lwjgl3:run "-Dmissaomarte.semente=1"`: a janela abriu e o log registrou o ciclo da seção 2. A equipe validou o roteiro na janela (seção 5).
+9. **Revisão de conformidade.** Comparação com os enunciados das Fases 1 a 3 do professor; regras de entrega implementadas na Fase 1 e sincronizadas nas Fases 2 e 3 (ADR-006). `core` ressincronizado: 121 testes.
+10. **Painel e nova missão** com "Entregues", capacidade e viagens.
+11. **Pausa.** `RelogioPausavel` (com testes) e depois a pausa na `TelaPartida`.
+12. **Como jogar.** `GuiaDoJogo` (com testes) e `TelaComoJogar`.
+13. **Menu navegável.** `MenuPrincipal` (com testes), `RecursosGraficos.paraMundo` e a nova `TelaMenu`. 137 testes.
 
 ### Problemas encontrados
 
@@ -245,37 +271,45 @@ Cada passo virou um commit pequeno, que compila (ver `git log -- fases/fase-3-li
 | Dois testes de `FormularioNovaPartida` falharam na primeira execução | Erros nos próprios testes: "Conceição" menos duas letras é "Conceiç"; e o 16º caractere de "Comandante Lara da Silva" era um espaço, removido pelo `trim` | Expectativas corrigidas; o limite do nome passou a ser testado com um nome sem espaço na borda |
 | Caixa de fim de partida planejada semitransparente | O `ShapeRenderer` só respeita o alfa com o *blending* do OpenGL ligado | Caixa opaca. Transparência e efeitos ficam para a Fase 4 |
 | O `Game` não descarta telas | `setScreen` chama `hide()`, mas nunca `dispose()` da tela anterior | `MissaoMarteJogo.irPara()` troca e descarta; `dispose()` do jogo descarta a tela atual |
+| Evento novo sem texto na janela | A sincronização com o ADR-006 trouxe `PASSAGEIROS_ENTREGUES` | O compilador recusou o `switch` de `TextosEventos` até o evento ganhar texto: a decisão de não usar `default` funcionou como previsto |
+| "5º colocado" apareceria como "5 colocado" | O `GuiaDoJogoTest` mostrou que a fonte padrão não tem o "º" | Texto trocado para "último colocado" |
+| Mensagens do turno podiam encostar na legenda | Painel com uma linha por indicador deixava pouco espaço | Indicadores agrupados em menos linhas; espaço das mensagens quase dobrou |
+| `clean build` falhou com "Unable to delete ... core-1.0.0.jar" | Uma janela do jogo estava aberta e o Windows trava o jar em uso | Fechar o jogo antes do `clean`; sem `clean`, `:core:test` roda normalmente. Aviso no README |
 
 ## 5. Testes e evidências
 
 ### Testes
 
-110 testes em 19 classes, todos no `core`, nenhum com janela ou OpenGL.
+137 testes em 22 classes, todos no `core`, nenhum com janela ou OpenGL.
 
 | Classe | Testes | O que cobre |
 | --- | ---: | --- |
 | `ArquiteturaTest` | 5 | `domain` só com Java; `application` sem `gdx`, `infrastructure` e libGDX; `infrastructure` sem interface; nenhum `com.badlogic` fora do `gdx`; regras sem `System.out`/`Scanner` |
-| `domain.*` (7 classes) | 27 | iguais à Fase 2: posição, mapa, nave, passageiros, dificuldade, missão, movimento aleatório |
-| `application.PartidaTest` | 13 | igual à Fase 2: turno completo, pontuação, colisão, vitória e derrota |
-| `application.MissaoFactoryTest` | 6 | igual à Fase 2 |
+| `domain.*` (7 classes) | 32 | iguais à Fase 2: posição, mapa, nave (com desembarque), passageiros, dificuldade (com capacidade), missão (entrega e indicadores), movimento aleatório |
+| `application.PartidaTest` | 16 | igual à Fase 2: turno completo, pontuação, colisão com perda de pontos, entrega parcial, vitória por entrega e derrota |
+| `application.MissaoFactoryTest` | 7 | igual à Fase 2, com capacidade por dificuldade |
 | `application.ranking.ServicoRankingTest` | 6 | igual à Fase 2: só vitórias, Top 5, empate, recorde, limpar |
 | `infrastructure.ranking.*` (2 classes) | 8 | iguais à Fase 2: JSON, arquivo real com `@TempDir` |
-| `gdx.MapeadorTeclasTest` | 10 | letras do console, setas, Espaço e Esc; teclas sem comando (E, X, Enter, 1, Shift...) não geram turno; todo comando tem tecla |
+| `gdx.MapeadorTeclasTest` | 12 | letras do console, setas, Espaço e Esc; teclas sem comando (E, X, P, Enter, 1, Shift...) não geram turno; ajuda cita a pausa e é desenhável; todo comando tem tecla |
 | `gdx.GradeTelaTest` | 8 | x crescente, **y invertido**, `CIMA` sobe na tela, centro da célula, grade centralizada em área retangular, ponto → célula, ponto fora, área inválida |
-| `gdx.TextosEventosTest` | 12 | frase de embarque e de colisão; todo evento tem texto e a fonte desenha todas as letras dele; a conferência reconhece acentos e recusa emoji |
+| `gdx.TextosEventosTest` | 14 | frases de embarque, colisão (com os 5 pontos) e entrega; todo evento tem texto e a fonte desenha todas as letras dele; a conferência reconhece acentos e recusa emoji |
 | `gdx.AparenciaElementoTest` | 4 | mesmas letras do console, cores distintas, cor devolvida é cópia, legenda gerada dos tipos e desenhável |
 | `gdx.FormularioNovaPartidaTest` | 8 | padrões do console, digitar e apagar com acento, teclas de controle recusadas, espaços, limite de 16, ciclo de dificuldade, limites do mapa, dificuldade maior amplia o mapa |
 | `gdx.ResultadoVitoriaTest` | 3 | sem recorde anterior, novo recorde, recorde a ser batido |
+| `gdx.RelogioPausavelTest` | 4 | acompanha a base sem pausa; parado na pausa e descontado ao retomar; chamadas repetidas; duração da `Partida` ignora a pausa |
+| `gdx.GuiaDoJogoTest` | 4 | dificuldades com os números da tabela; pontos reais dos passageiros e penalidade; controles e símbolos; todo o texto desenhável |
+| `gdx.MenuPrincipalTest` | 6 | ordem e números; setas com volta nas pontas; atalhos de 1 a 5; ponto sobre cada opção; faixas contínuas cobrindo o texto; clique fora não escolhe |
 
 ```text
-> .\gradlew.bat clean build
-BUILD SUCCESSFUL in 15s
-11 actionable tasks: 11 executed
+> .\gradlew.bat :core:compileJava :core:test :lwjgl3:compileJava --rerun-tasks
+BUILD SUCCESSFUL in 10s
 ```
+
+(137 testes. O `clean build` completo foi executado antes da revisão, com 110 testes; depois dela, a janela aberta travou o jar e o `clean` não pôde apagar a pasta, ver "Problemas encontrados".)
 
 ### Fontes copiados
 
-Os 32 arquivos de `domain`, `application` e `infrastructure` em `core/src/main/java` são idênticos aos de `fase-2-gradle/src/main/java` (SHA-1 comparado arquivo a arquivo; nenhuma diferença). Entre os testes copiados, só `ArquiteturaTest.java` difere, alterado de propósito (seção 4, passo 3). Arquivos novos: os 13 do pacote `gdx`, o `LancadorDesktop` e os 7 arquivos de teste do `gdx`.
+Os 32 arquivos de `domain`, `application` e `infrastructure` em `core/src/main/java` são idênticos aos de `fase-2-gradle/src/main/java` (SHA-1 comparado arquivo a arquivo; nenhuma diferença). Entre os testes copiados, só `ArquiteturaTest.java` difere, alterado de propósito (seção 4, passo 3). Arquivos novos: os 17 do pacote `gdx`, o `LancadorDesktop` e os 10 arquivos de teste do `gdx`. A comparação foi refeita depois da sincronização com o ADR-006.
 
 Busca por `com.badlogic` em `core/src/main/java` fora de `gdx/`: nenhum resultado. O mesmo é verificado automaticamente pelo `ArquiteturaTest`.
 
@@ -284,22 +318,25 @@ Busca por `com.badlogic` em `core/src/main/java` fora de `gdx/`: nenhum resultad
 | # | Passo | Resultado |
 | --- | --- | --- |
 | 1 | `gradlew --version` | Gradle 8.7, JVM 17.0.12 |
-| 2 | `gradlew clean build` | `BUILD SUCCESSFUL`, 110 testes |
+| 2 | `gradlew clean build` | `BUILD SUCCESSFUL`, 110 testes (antes da revisão); 137 testes depois dela, com `:core:test` |
 | 3 | `gradlew :lwjgl3:run`: janela abre; log mostra `create()`, `show()` e `resize()` do menu | Conferido (log da seção 2) |
-| 4 | Menu: opções 1 a 4; a 3 limpa o ranking | Validado manualmente em 02/12/2026 |
+| 4 | Menu: todas as opções; resetar limpa o ranking | Validado em 02/12/2026 na versão anterior (opções 1 a 4). **Revalidar** com a numeração nova (1 a 5), setas e mouse |
 | 5 | Nova missão: digitar, apagar com Backspace, mudar dificuldade e mapa, Esc volta | Validado manualmente em 02/12/2026 |
 | 6 | Partida: `W` sobe na tela; tecla sem função não gasta turno | Coberto por `GradeTelaTest` e `MapeadorTeclasTest`; validado manualmente em 02/12/2026 |
 | 7 | Embarcar com e sem passageiro na célula | Regra coberta por `PartidaTest`; validado manualmente em 02/12/2026 |
-| 8 | Resgatar todos e voltar a (0,0); indicadores fecham com o total | Validado manualmente em 02/12/2026 |
-| 9 | Colidir com um perigo: −1 vida (pontos inalterados, regra da Fase 0) | Regra coberta por `PartidaTest`; validado manualmente em 02/12/2026 |
+| 8 | Entregar passageiros na plataforma; a bordo + entregues + na superfície = total | Regra coberta por `MissaoTest` e `PartidaTest`. **Revalidar** na janela (o indicador "Entregues" é novo) |
+| 9 | Colidir com um perigo: −1 vida e −5 pontos | Regra coberta por `PartidaTest`. **Revalidar** na janela (antes da revisão a colisão não tirava pontos) |
 | 10 | Vitória → ranking; derrota → menu | Validado manualmente em 02/12/2026 |
 | 11 | Redimensionar e minimizar: proporção mantida; log com `resize()`, `pause()`, `resume()` | Validado manualmente em 02/12/2026 |
 | 12 | Fechar: log com `pause()` antes de `dispose()` | Conferido (log da seção 2): `pause()` → `dispose()` → `hide()` e `dispose()` da tela; saída sem erro |
 | 13 | `ranking.json` na pasta da fase após uma vitória | Validado manualmente em 02/12/2026 |
 | 14 | Nenhum `com.badlogic` fora de `gdx` e `lwjgl3` | Conferido por busca e por `ArquiteturaTest` |
-| 15 | Fases anteriores intactas | Conferido: `git status` sem alterações fora de `fases/fase-3-libgdx` e da documentação |
+| 15 | Fases anteriores intactas | As Fases 1 e 2 mudaram de propósito na revisão (ADR-006), em commits próprios; a Fase 2 continua idêntica à Fase 1 e o `core` às duas, por hash |
+| 16 | Pausa: `P` congela turnos e tempo; `P` retoma; Q na pausa volta ao menu; minimizar pausa | Tempo coberto por `RelogioPausavelTest`. **Validar** na janela |
+| 17 | Como jogar: opção 2 abre a tela; Enter, Esc ou clique voltam | Conteúdo coberto por `GuiaDoJogoTest`. **Validar** na janela |
+| 18 | Menu com setas e mouse: destaque acompanha o mouse, clique confirma | Geometria coberta por `MenuPrincipalTest`. **Validar** na janela, inclusive com a janela redimensionada |
 
-Os passos 4 a 11 e 13 exigem jogar na janela. Eles não foram executados durante o desenvolvimento; a equipe os executou depois, em 02/12/2026, e todos funcionaram como descrito. Os logs dessa sessão não foram anexados. Para repetir: rode `.\gradlew.bat :lwjgl3:run --console=plain "-Dmissaomarte.semente=1"`, siga a tabela e compare o log do terminal com o da seção 2. Com a semente 1, nível fácil e mapa 3, a sequência `d s c d d s s c a a w a a a w w w w w c a s c d d d s s` (a mesma da Fase 2) vence a partida sem colisões, com 56 pontos.
+Os passos 4 a 11 e 13 exigem jogar na janela. A equipe os executou em 02/12/2026, na versão anterior à revisão, e todos funcionaram como descrito (sem logs anexados). Os passos marcados com **Revalidar** e **Validar** dependem das mudanças da revisão e ainda precisam ser feitos na janela. Para repetir: rode `.\gradlew.bat :lwjgl3:run --console=plain "-Dmissaomarte.semente=1"`, siga a tabela e compare o log do terminal com o da seção 2. Com a semente 1, nível fácil e mapa 3, a sequência `d s c d d s s c a a w a a a w w w w w c a s c d d d s s` (a mesma da Fase 2) vence a partida sem colisões, com 56 pontos.
 
 ## 6. Limitações e próximos passos
 
@@ -309,5 +346,6 @@ Os passos 4 a 11 e 13 exigem jogar na janela. Eles não foram executados durante
 4. **Sem transparência.** O *blending* não está ligado, então as caixas são opacas. Na Fase 4, efeitos como o piscar da nave ao colidir vão exigir `Gdx.gl.glEnable(GL20.GL_BLEND)`.
 5. **Mapa limitado a 21 x 21 na janela.** O domínio aceita até 101 x 101. Uma câmera com rolagem ou zoom permitiria mapas maiores.
 6. **Telas sem testes automatizados.** As classes de decisão são testadas, mas as telas em si (desenho e navegação) dependem de OpenGL e só são validadas manualmente (seção 5).
-7. **Somente teclado.** O `MapeadorTeclas` e o `GradeTela.posicaoEm` já preparam o terreno para os controles de toque da Fase 6.
+7. **Mouse só no menu.** A partida é jogada pelo teclado. `MenuPrincipal.opcaoEm`, `GradeTela.posicaoEm` e `RecursosGraficos.paraMundo` já preparam os controles de toque da Fase 6.
 8. **libGDX 1.12.1.** Há versões mais novas. Atualizar é uma linha no `build.gradle` da raiz, mas exige reexecutar o roteiro inteiro.
+9. **Pausa congela o tempo, não o mundo.** Como o jogo é por turnos, nada se move sem tecla. Na Fase 4, com animações, a pausa também precisará congelar as interpolações.

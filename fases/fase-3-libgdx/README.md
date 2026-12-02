@@ -1,6 +1,6 @@
 # Fase 3 — libGDX
 
-O jogo da Fase 2 numa janela gráfica, com libGDX 1.12.1. As regras (`domain`, `application`) e o ranking em arquivo (`infrastructure`) são os mesmos arquivos da Fase 2, sem nenhuma alteração; muda só a interface, que deixa de ser o console e passa a ser um conjunto de telas desenhadas com formas e texto.
+O jogo da Fase 2 numa janela gráfica, com libGDX 1.12.1. As regras (`domain`, `application`) e o ranking em arquivo (`infrastructure`) são os mesmos arquivos da Fase 2, sem nenhuma alteração. Muda a interface: em vez do console, cinco telas desenhadas com formas e texto, um menu navegável por teclado e mouse, uma tela "Como jogar" e pausa durante a partida.
 
 O registro completo (conceitos de libGDX, decisões, passo a passo, problemas encontrados, testes e limitações) está em [`docs/tutorial.md`](docs/tutorial.md).
 
@@ -29,17 +29,23 @@ Para repetir o mesmo cenário, passe uma semente (vale também `-Dmissaomarte.ra
 
 O `ranking.json` é gravado nesta pasta (raiz da fase), não em `lwjgl3/`. No terminal aparece o log do ciclo de vida, com linhas como `[MissaoMarte] TelaMenu.show()`.
 
+> Feche a janela do jogo antes de rodar `clean build`: com o jogo aberto, o Windows trava `core/build/libs/core-1.0.0.jar` e o `clean` falha.
+
+## Como jogar
+
+Resgate os passageiros com `C` e entregue-os na plataforma `L`, em (0,0): ao chegar lá, quem está a bordo desembarca sozinho e libera espaço. Vence quem entregar todos. Cada movimento custa 1 ponto; colisão com asteroide ou inimigo tira 1 vida e 5 pontos. A nave leva 4 passageiros no fácil, 3 no médio e 2 no difícil, então as dificuldades maiores exigem várias viagens. Regras completas: [ADR-006](../../docs/adr/ADR-006-entrega-na-base.md) e a própria tela "Como jogar".
+
 ## Controles
 
-| Tela | Teclas |
+| Tela | Teclas e mouse |
 | --- | --- |
-| Menu | `1` nova missão, `2` ranking, `3` limpar ranking (confirma com `S` ou cancela com `N`), `4` ou `Esc` sair |
+| Menu | setas (ou `W`/`S`) escolhem, `Enter` ou `Espaço` confirmam; o mouse destaca e o clique confirma; atalhos `1` Iniciar, `2` Como jogar, `3` Ranking, `4` Resetar ranking (confirma com `S` ou cancela com `N`), `5` ou `Esc` Sair |
+| Como jogar | `Enter`, `Esc` ou clique voltam ao menu |
 | Nova missão | digitar o nome, `Backspace` apaga, setas `←` `→` dificuldade, setas `↑` `↓` tamanho do mapa, `Enter` decola, `Esc` volta |
-| Partida | `W` `A` `S` `D` ou setas movem, `C` ou `Espaço` embarca, `Q` ou `Esc` aborta; tecla sem função não gasta turno |
+| Partida | `W` `A` `S` `D` ou setas movem, `C` ou `Espaço` embarcam, `P` pausa, `Q` ou `Esc` abortam; tecla sem função não gasta turno |
+| Pausa | `P`, `Enter` ou `Espaço` continuam; `Q` ou `Esc` abandonam a missão. Minimizar a janela também pausa |
 | Fim da partida | `Enter`: ranking (vitória) ou menu (derrota) |
-| Ranking | `Enter` ou `Esc` volta ao menu |
-
-As regras são as da Fase 0 (ver [`docs/fase-0-comportamento.md`](../../docs/fase-0-comportamento.md)): resgatar todos os passageiros com `C` e voltar à plataforma `L` em (0,0); cada movimento custa 1 ponto; colisão tira 1 vida; Top 5 local.
+| Ranking | `Enter` ou `Esc` voltam ao menu |
 
 ## Estrutura
 
@@ -55,8 +61,8 @@ fase-3-libgdx/
 │       │   ├── domain/            idêntico à Fase 2
 │       │   ├── application/       idêntico à Fase 2
 │       │   ├── infrastructure/    idêntico à Fase 2
-│       │   └── gdx/               jogo, telas e conversões (único pacote que usa libGDX)
-│       └── test/java/...          110 testes, nenhum abre janela
+│       │   └── gdx/               jogo, telas e classes de apoio (único pacote que usa libGDX)
+│       └── test/java/...          137 testes, nenhum abre janela
 ├── lwjgl3/                    só o lançador desktop
 │   ├── build.gradle           application; backend LWJGL3 e nativos
 │   └── src/main/java/br/edu/unifor/missaomarte/lwjgl3/LancadorDesktop.java
@@ -67,13 +73,16 @@ fase-3-libgdx/
 
 | Classe | Papel |
 | --- | --- |
-| `MissaoMarteJogo` | `Game`: recebe as regras pelo construtor, cria e libera os recursos, troca de tela |
-| `RecursosGraficos` | câmera, `FitViewport` 800 x 600, `SpriteBatch`, `ShapeRenderer`, fonte; um só `dispose()` |
+| `MissaoMarteJogo` | `Game`: recebe as regras pelo construtor, cria e libera os recursos, troca e descarta telas |
+| `RecursosGraficos` | câmera, `FitViewport` 800 x 600, `SpriteBatch`, `ShapeRenderer`, fonte; conversão mouse → mundo; um só `dispose()` |
 | `TelaBase` | Template Method das telas: quadro, entrada, log do ciclo de vida, auxiliares de texto |
-| `TelaMenu`, `TelaNovaPartida`, `TelaPartida`, `TelaRanking` | as quatro telas |
+| `TelaMenu`, `TelaComoJogar`, `TelaNovaPartida`, `TelaPartida`, `TelaRanking` | as cinco telas |
+| `MenuPrincipal` | opções, seleção por setas, atalhos e "qual opção está sob o mouse" (puro, testado) |
 | `MapeadorTeclas` | tecla → `Comando` (puro, testado) |
 | `GradeTela` | célula do mapa ↔ pixel, com o eixo y invertido (puro, testado) |
-| `FormularioNovaPartida` | nome, dificuldade e tamanho do mapa da tela de nova missão (puro, testado) |
+| `FormularioNovaPartida` | nome, dificuldade e tamanho do mapa da nova missão (puro, testado) |
+| `RelogioPausavel` | `Clock` que para durante a pausa; a `Partida` não conta o tempo pausado (puro, testado) |
+| `GuiaDoJogo` | conteúdo da tela "Como jogar", gerado das regras (puro, testado) |
 | `TextosEventos` | evento do turno → texto do painel (puro, testado) |
 | `AparenciaElemento` | tipo de elemento → letra e cor; legenda (puro, testado) |
 | `ResultadoVitoria` | dados da vitória para a tela de ranking e a mensagem de recorde (puro, testado) |
@@ -84,4 +93,4 @@ fase-3-libgdx/
 .\gradlew.bat :core:test
 ```
 
-110 testes JUnit 5, todos no `core`: os 63 da Fase 2 que não são de console (regras, ranking, arquitetura) e 47 novos para o pacote `gdx`. Nenhum cria janela nem usa OpenGL. Relatório: `core/build/reports/tests/test/index.html`.
+137 testes JUnit 5, todos no `core`: 74 das regras, do ranking e da arquitetura (os da Fase 2 que não são de console, mais 2 do `ArquiteturaTest` ampliado) e 63 do pacote `gdx`. Nenhum cria janela nem usa OpenGL. Relatório: `core/build/reports/tests/test/index.html`.
