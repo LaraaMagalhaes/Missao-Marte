@@ -1,6 +1,6 @@
 # Fase 2 — Gradle
 
-O código da Fase 1, sem nenhuma alteração, no layout do Gradle, com Gradle Wrapper 8.7 e 76 testes JUnit 5.
+O código da Fase 1, sem nenhuma alteração, no layout do Gradle, com Gradle Wrapper 8.7 e 85 testes JUnit 5.
 
 O registro completo da migração (origem e destino, conceitos, passo a passo, problemas encontrados, evidências e limitações) está em [`docs/tutorial.md`](docs/tutorial.md).
 
@@ -46,7 +46,7 @@ fase-2-gradle/
 ├── docs/tutorial.md           registro técnico da migração
 └── src/
     ├── main/java/...          código do jogo (idêntico à Fase 1)
-    └── test/java/...          76 testes JUnit 5 em 16 classes
+    └── test/java/...          85 testes JUnit 5 em 16 classes
 ```
 
 ## Conceitos aplicados
@@ -90,12 +90,12 @@ O BOM `junit-bom:5.10.2` fixa a mesma versão para todos os artefatos do JUnit.
 | --- | --- |
 | `ArquiteturaTest` | `domain` e `application` sem imports proibidos; entrada/saída só no console |
 | `PosicaoTest`, `MapaTest` | Imutabilidade, limites do mapa, sorteio dentro da área |
-| `NaveTest` | Movimento, borda, capacidade, vidas |
+| `NaveTest` | Movimento, borda, capacidade, desembarque, vidas |
 | `PassageiroTest`, `DificuldadeTest` | Pontuações e parâmetros da Fase 0 |
-| `MissaoTest` | Validação do cenário, embarque, colisão, estratégia de movimento |
+| `MissaoTest` | Validação do cenário, embarque, desembarque na plataforma, indicadores que fecham com o total, colisão, estratégia de movimento |
 | `MovimentoAleatorioTest` | Mapeamento do sorteio igual ao original |
-| `PartidaTest` | Turno completo: custo do movimento, embarque, colisão, derrotas, vitória, abortar, duração |
-| `MissaoFactoryTest` | Quantidades, sem sobreposição, semente reproduzível, mapa pequeno |
+| `PartidaTest` | Turno completo: custo do movimento, embarque, colisão com perda de pontos, derrotas, entrega parcial e vitória por entrega, abortar, duração |
+| `MissaoFactoryTest` | Quantidades, capacidade por dificuldade, sem sobreposição, semente reproduzível, mapa pequeno |
 | `ServicoRankingTest` | Só vitórias, Top 5, empate, recorde, limpeza |
 | `RepositorioRankingJsonTest` | Ida e volta, compatibilidade com o arquivo da Fase 0, arquivo corrompido |
 | `RankingEmArquivoTest` | Serviço e arquivo JSON juntos (`@TempDir`): só o Top 5 é gravado, em ordem, e lido por uma nova sessão |

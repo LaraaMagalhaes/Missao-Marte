@@ -39,7 +39,7 @@ Um único comando compila, testa e empacota: `.\gradlew.bat clean build`.
 | `javac --release 17` | `options.release = 17` |
 | `javac -encoding UTF-8` | `options.encoding = 'UTF-8'` |
 | `java -Dfile.encoding=UTF-8 ...` | `applicationDefaultJvmArgs` |
-| roteiro manual de validação | `.\gradlew.bat test` (76 testes) + roteiro manual |
+| roteiro manual de validação | `.\gradlew.bat test` (85 testes) + roteiro manual |
 | apagar `out/` à mão | `.\gradlew.bat clean` |
 | apagar `ranking.json` à mão | `.\gradlew.bat limparRanking` (task própria) |
 | não havia | `installDist` e `distZip`: jogo empacotado com script de execução |
@@ -171,20 +171,20 @@ Exemplo do próprio projeto: em `limparRanking`, o caminho do arquivo é resolvi
 
 ## 4. Testes
 
-76 testes em 16 classes, todos passando. Não leem teclado, não usam rede e só gravam em pastas temporárias (`@TempDir`). O sorteio é controlado com `Random` de semente fixa e o tempo com `RelogioAjustavel`, um `Clock` de teste.
+85 testes em 16 classes, todos passando. Não leem teclado, não usam rede e só gravam em pastas temporárias (`@TempDir`). O sorteio é controlado com `Random` de semente fixa e o tempo com `RelogioAjustavel`, um `Clock` de teste.
 
 | Classe de teste | Testes | O que cobre |
 | --- | ---: | --- |
 | `ArquiteturaTest` | 3 | `domain` depende só de Java e de si mesmo; `application` não conhece console, infraestrutura nem bibliotecas de interface; só o `console` lê o teclado e escreve na tela |
 | `domain.PosicaoTest` | 2 | `equals`/`hashCode` por coordenadas; `deslocar` devolve nova instância |
 | `domain.MapaTest` | 3 | limites do mapa, raio inválido, sorteio sempre dentro da área |
-| `domain.NaveTest` | 6 | posição inicial, movimento, borda, capacidade, vidas, lista de bordo imutável |
+| `domain.NaveTest` | 7 | posição inicial, movimento, borda, capacidade, desembarque de todos, vidas, lista de bordo imutável |
 | `domain.PassageiroTest` | 3 | pontos de cada tipo (10/15/20), nome obrigatório, polimorfismo |
-| `domain.DificuldadeTest` | 3 | pontos iniciais 30/20/45, quantidades, leitura do texto digitado |
-| `domain.MissaoTest` | 8 | validação do cenário, embarque, colisão com asteroide e inimigo, estratégia de movimento |
+| `domain.DificuldadeTest` | 4 | pontos iniciais 30/20/45, quantidades, capacidade 4/3/2 e viagens necessárias, leitura do texto digitado |
+| `domain.MissaoTest` | 11 | validação do cenário, embarque, desembarque dentro e fora da plataforma, superfície + a bordo + entregues = total, colisão com asteroide e inimigo, estratégia de movimento |
 | `domain.MovimentoAleatorioTest` | 2 | ordem do sorteio igual à da Fase 0; inimigo fica parado quando a direção sorteada sai do mapa |
-| `application.PartidaTest` | 13 | custo do movimento (inclusive contra a borda), embarque, nave cheia, colisão, derrota por vidas e por pontos, vitória só com todos a bordo em (0,0), abortar, duração |
-| `application.MissaoFactoryTest` | 6 | quantidades por dificuldade, nenhuma célula repetida, mesma semente = mesmo cenário, mapa pequeno |
+| `application.PartidaTest` | 16 | custo do movimento (inclusive contra a borda), embarque, nave cheia, colisão (−1 vida e −5 pontos), colisão que zera a pontuação, derrota por vidas e por pontos, entrega parcial sem vitória e segunda viagem, vitória só com todos entregues, plataforma vazia sem evento, abortar, duração |
+| `application.MissaoFactoryTest` | 7 | quantidades por dificuldade, capacidade da nave por dificuldade, nenhuma célula repetida, mesma semente = mesmo cenário, mapa pequeno |
 | `application.ranking.ServicoRankingTest` | 6 | só vitórias, Top 5, empate com o 5º não entra, ordem de chegada no empate, recorde, limpeza |
 | `infrastructure.ranking.RepositorioRankingJsonTest` | 6 | ida e volta com aspas e acentos, arquivo da Fase 0, registros incompletos, arquivo corrompido, limpeza |
 | `infrastructure.ranking.RankingEmArquivoTest` | 2 | serviço e arquivo JSON juntos: o arquivo guarda só o Top 5 em ordem e é lido por uma nova sessão; derrota não cria o arquivo |
@@ -200,7 +200,7 @@ Depois de `.\gradlew.bat test`, abra `build/reports/tests/test/index.html`. Ele 
 
 ## 5. Evidências de validação
 
-Roteiro da seção 7 do enunciado, executado em 30/11/2026.
+Roteiro da seção 7 do enunciado, executado em 30/11/2026 e repetido em 02/12/2026, depois que o código foi ressincronizado com a Fase 1 por causa das regras de entrega do [ADR-006](../../../docs/adr/ADR-006-entrega-na-base.md). As saídas abaixo são da execução de 02/12.
 
 **1. Versões**
 
@@ -219,7 +219,7 @@ BUILD SUCCESSFUL in 6s
 8 actionable tasks: 7 executed, 1 up-to-date
 ```
 
-**3. Testes:** 76 executados, 0 falhas, 0 ignorados (contagem por classe na seção 4).
+**3. Testes:** 85 executados, 0 falhas, 0 ignorados (contagem por classe na seção 4).
 
 **4 e 5. Jogo pelo `run`** com entrada roteirizada (`-Dmissaomarte.semente=1`): ver ranking vazio, vitória no fácil (mapa 3), médio abortado, difícil com mapa 1 (ampliado) abortado, ranking, sair.
 
@@ -228,6 +228,8 @@ BUILD SUCCESSFUL in 6s
  - Nenhum registro encontrado. Seja o primeiro a jogar!
 Iniciando missão na dificuldade Fácil...
 Mapa da Missão (Pontos: 30) - Piloto: Lara
+Nave em (0,0) | Pontos: 30 | Vidas: 3 | A bordo: 0/4 | Entregues: 0/4 | Restantes: 4
+Plataforma alcançada! 4 passageiro(s) desembarcado(s) em segurança.
 🚀 DECOLAGEM AUTORIZADA! Nave acoplada à plataforma em (0,0).
  - Pontuação Final: 56 pontos
  - Movimentos Efetuados: 24
@@ -241,7 +243,7 @@ Iniciando missão na dificuldade Difícil...
 Mapa da Missão (Pontos: 45) - Piloto: Caio
 Missão abortada pelo piloto.
 ====== RANKING TOP 5 PILOTOS ======
-1. Lara - 56 pts | Dificuldade: Fácil | Coletados: 4 | Tempo: 0s | 2026-11-30 21:51:37
+1. Lara - 56 pts | Dificuldade: Fácil | Coletados: 4 | Tempo: 0s | 2026-12-02 00:35:52
 Obrigado por jogar a Missão Marte Unifor!
 ```
 
@@ -249,7 +251,7 @@ Comandos da vitória, um por linha: `d s c d d s s c a a w a a a w w w w w c a s
 
 ```json
 [
-  {"name":"Lara","score":56,"dificuldade":"FACIL","passageirosColetados":4,"dataHora":"2026-11-30 21:51:37","tempoJogo":0}
+  {"name":"Lara","score":56,"dificuldade":"FACIL","passageirosColetados":4,"dataHora":"2026-12-02 00:35:52","tempoJogo":0}
 ]
 ```
 
@@ -263,7 +265,7 @@ $f2 = Get-ChildItem .\src\main\java -Recurse -Filter *.java | Get-FileHash
 Compare-Object $f1.Hash $f2.Hash    # nenhuma saída = idênticos
 ```
 
-Resultado: nenhuma diferença nos 39 arquivos.
+Resultado: nenhuma diferença nos 39 arquivos (conferido de novo em 02/12, após a sincronização).
 
 **8. Fases anteriores intactas:** `git status` mostra alterações só dentro de `fases/fase-2-gradle`.
 
@@ -271,7 +273,7 @@ Resultado: nenhuma diferença nos 39 arquivos.
 
 | Desafio | Resultado |
 | --- | --- |
-| 1. Build com outra versão do Gradle | Gradle 9.8.2 instalado: `BUILD SUCCESSFUL`, 76 testes. Diferenças: avisou da sintaxe depreciada `exceptionFormat 'full'` (corrigida, seção 3); sugere ativar o *configuration cache*; informa a JVM do daemon (`no Daemon JVM specified, using current Java home`) |
+| 1. Build com outra versão do Gradle | Gradle 9.8.2 instalado: `BUILD SUCCESSFUL`, 85 testes (repetido em 02/12). Diferenças: avisou da sintaxe depreciada `exceptionFormat 'full'` (corrigida, seção 3); sugere ativar o *configuration cache*; informa a JVM do daemon (`no Daemon JVM specified, using current Java home`) |
 | 2. Resultado de cada teste no console | `testLogging { events 'passed', 'skipped', 'failed' }` |
 | 3. `distZip` executado em outra pasta | `build/distributions/missao-marte-1.0.0.zip` extraído numa pasta temporária; `bin/missao-marte` abriu o menu, mostrou o ranking vazio e saiu |
 | 4. Task própria que apaga o `ranking.json` | `.\gradlew.bat limparRanking` (grupo `missao marte` em `.\gradlew.bat tasks`); depois dela o `ranking.json` não existe mais |
