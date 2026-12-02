@@ -121,7 +121,7 @@ classDiagram
     Nave --> "*" Passageiro : a bordo
 ```
 
-`Posicao`, `Mapa`, `Asteroide` e `PlataformaPouso` são `record` (imutáveis). `Dificuldade`, `Direcao` e `TipoElemento` são `enum`.
+`Missao` guarda cada passageiro em exatamente um lugar (superfície, a bordo ou entregue), o que garante que os indicadores fecham com o total (ADR-006). `Posicao`, `Mapa`, `Asteroide` e `PlataformaPouso` são `record` (imutáveis). `Dificuldade`, `Direcao` e `TipoElemento` são `enum`.
 
 ### Um turno
 
@@ -136,9 +136,10 @@ sequenceDiagram
     I-->>J: Comando.DIREITA
     J->>P: executar(DIREITA)
     P->>M: nave().mover(DIREITA, mapa)
+    P->>M: desembarcarNaPlataforma()
     P->>M: moverInimigos()
     P->>M: naveAtingidaPorPerigo()
-    P->>M: todosEmbarcados() / naveNaPlataforma()
+    P->>M: todosEntregues() / todosEmbarcados()
     P-->>J: ResultadoTurno(eventos, estado)
     J->>N: mensagem(evento)
     N-->>J: texto

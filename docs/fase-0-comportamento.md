@@ -81,6 +81,22 @@ O tempo é contado do Enter de decolagem até o turno da vitória.
 - Formato: lista JSON com os campos `name`, `score`, `dificuldade` (`FACIL`, `MEDIO`, `DIFICIL`), `passageirosColetados`, `dataHora` (`yyyy-MM-dd HH:mm:ss`) e `tempoJogo` (segundos).
 - Resetar pede confirmação (`s` ou `sim`) e apaga o arquivo.
 
+## Regras que mudaram a partir da Fase 1
+
+O enunciado da Fase 1 exige regras que a versão-base não tem (desembarque na base, vitória por entrega, indicadores que fecham com o total, capacidade coerente e colisão que tira pontos). Elas foram adotadas a partir da Fase 1; detalhes e justificativa no [ADR-006](adr/ADR-006-entrega-na-base.md).
+
+| Regra | Fase 0 (este documento) | Fases 1, 2 e 3 |
+| --- | --- | --- |
+| Capacidade da nave | 5 | fácil 4, médio 3, difícil 2 |
+| Nave em (0,0) com passageiros | nada acontece | desembarque automático; passam a ser "entregues" e liberam a capacidade |
+| Vitória | ninguém na superfície e nave em (0,0) | todos os passageiros entregues |
+| Colisão | −1 vida | −1 vida e −5 pontos |
+| Linha de status | `A bordo: a/c \| Restantes: r` | `A bordo: a/c \| Entregues: e/t \| Restantes: r` |
+| Mensagem de nave cheia | "Nave cheia! Não há espaço para mais passageiros." | "Nave cheia! Leve os passageiros à plataforma 'L' em (0,0) para liberar espaço." |
+| Nova mensagem | — | "Plataforma alcançada! N passageiro(s) desembarcado(s) em segurança." |
+
+Todo o resto deste documento continua valendo.
+
 ## Problemas encontrados na versão-base
 
 | Problema | Efeito | Tratamento a partir da Fase 1 |
@@ -105,4 +121,4 @@ Os materiais da disciplina não concordam entre si. Este projeto segue a Fase 0,
 
 O código de `src/exercicio10` do tutorial SOLID é igual à Fase 0, exceto pelo difícil com 15 pontos; a tabela do texto do tutorial descreve outros valores de passageiro.
 
-Se a equipe decidir adotar alguma dessas variações, registre em um ADR e atualize os testes de regressão.
+A equipe adotou, a partir da Fase 1, só o que o enunciado da Fase 1 exige (entrega na base, capacidade coerente e colisão com perda de pontos), mantendo os números da Fase 0; ver a seção "Regras que mudaram a partir da Fase 1" e o ADR-006.

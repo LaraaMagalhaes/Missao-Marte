@@ -1,6 +1,6 @@
 # ADR-002: Preservar as regras da Fase 0
 
-- Status: aceita
+- Status: substituída em parte pelo [ADR-006](ADR-006-entrega-na-base.md) (capacidade, entrega na plataforma, vitória e colisão)
 - Data: 19/11/2026
 
 ## Contexto
