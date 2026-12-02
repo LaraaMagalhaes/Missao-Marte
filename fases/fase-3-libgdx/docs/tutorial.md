@@ -143,7 +143,17 @@ Log real de uma execução (`gradlew :lwjgl3:run`), ao abrir a janela:
 
 O `resize()` aparece **duas vezes** no início, e as duas chamadas têm origens diferentes. A primeira vem de dentro do `create()`: o `setScreen` do `Game` chama `show()` e em seguida `resize()` com o tamanho atual da janela, para a tela nova começar com o viewport certo. A segunda vem do backend LWJGL3, que avisa a aplicação do tamanho da janela logo depois de criá-la; o `Game` repassa esse aviso para a tela atual.
 
-Ao fechar a janela no desktop, a sequência esperada é `pause()` antes de `dispose()`: o backend sempre pausa a aplicação antes de destruí-la. A conferência desse trecho do log está no roteiro manual da seção 5.
+Ao fechar a janela no desktop, o backend pausa a aplicação antes de destruí-la. Log real da mesma execução, ao fechar a janela no menu:
+
+```text
+[MissaoMarte] MissaoMarteJogo.pause()
+[MissaoMarte] TelaMenu.pause()
+[MissaoMarte] MissaoMarteJogo.dispose()
+[MissaoMarte] TelaMenu.hide()
+[MissaoMarte] TelaMenu.dispose()
+```
+
+`pause()` vem antes de `dispose()`. Dentro do `dispose()` do jogo, o `Game` esconde a tela atual (`hide()`) e o `MissaoMarteJogo` a descarta (`dispose()`) antes de liberar os recursos de vídeo. O processo terminou com código 0, sem exceções.
 
 Quem libera o quê:
 
@@ -284,12 +294,12 @@ Busca por `com.badlogic` em `core/src/main/java` fora de `gdx/`: nenhum resultad
 | 9 | Colidir com um perigo: −1 vida (pontos inalterados, regra da Fase 0) | Regra coberta por `PartidaTest`; pendente de validação visual |
 | 10 | Vitória → ranking; derrota → menu | Pendente de validação manual |
 | 11 | Redimensionar e minimizar: proporção mantida; log com `resize()`, `pause()`, `resume()` | Pendente de validação manual |
-| 12 | Fechar: log com `pause()` antes de `dispose()` | Pendente de validação manual |
+| 12 | Fechar: log com `pause()` antes de `dispose()` | Conferido (log da seção 2): `pause()` → `dispose()` → `hide()` e `dispose()` da tela; saída sem erro |
 | 13 | `ranking.json` na pasta da fase após uma vitória | Pendente de validação manual (o `run` usa `workingDir = rootProject.projectDir`) |
 | 14 | Nenhum `com.badlogic` fora de `gdx` e `lwjgl3` | Conferido por busca e por `ArquiteturaTest` |
 | 15 | Fases anteriores intactas | Conferido: `git status` sem alterações fora de `fases/fase-3-libgdx` e da documentação |
 
-Os passos 4 a 13 exigem jogar na janela e não foram executados durante o desenvolvimento. Para completá-los: rode `.\gradlew.bat :lwjgl3:run --console=plain "-Dmissaomarte.semente=1"`, siga a tabela, copie o log do terminal e troque "Pendente" pelo resultado observado. Com a semente 1, nível fácil e mapa 3, a sequência `d s c d d s s c a a w a a a w w w w w c a s c d d d s s` (a mesma da Fase 2) vence a partida sem colisões, com 56 pontos.
+Os passos 4 a 11 e 13 exigem jogar na janela e não foram executados durante o desenvolvimento. Para completá-los: rode `.\gradlew.bat :lwjgl3:run --console=plain "-Dmissaomarte.semente=1"`, siga a tabela, copie o log do terminal e troque "Pendente" pelo resultado observado. Com a semente 1, nível fácil e mapa 3, a sequência `d s c d d s s c a a w a a a w w w w w c a s c d d d s s` (a mesma da Fase 2) vence a partida sem colisões, com 56 pontos.
 
 ## 6. Limitações e próximos passos
 
