@@ -53,14 +53,23 @@ class MissaoFactoryTest {
     }
 
     @Test
-    @DisplayName("a nave é a da versão original: A-1, capacidade 5, 3 vidas, na plataforma")
+    @DisplayName("a nave é a A-1 da versão original, com 3 vidas, na plataforma")
     void naveInicial() {
         Nave nave = new MissaoFactory(new Random(3)).criar(Dificuldade.MEDIO, new Mapa(5)).nave();
 
         assertEquals(MissaoFactory.ID_NAVE, nave.id());
-        assertEquals(5, nave.capacidade());
         assertEquals(3, nave.vidas());
         assertEquals(Posicao.ORIGEM, nave.posicao());
+    }
+
+    @Test
+    @DisplayName("a capacidade da nave vem da dificuldade (ADR-006)")
+    void capacidadePorDificuldade() {
+        MissaoFactory fabrica = new MissaoFactory(new Random(3));
+
+        assertEquals(4, fabrica.criar(Dificuldade.FACIL, new Mapa(5)).nave().capacidade());
+        assertEquals(3, fabrica.criar(Dificuldade.MEDIO, new Mapa(5)).nave().capacidade());
+        assertEquals(2, fabrica.criar(Dificuldade.DIFICIL, new Mapa(5)).nave().capacidade());
     }
 
     @Test

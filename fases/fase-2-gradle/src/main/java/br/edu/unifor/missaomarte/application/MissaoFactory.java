@@ -27,7 +27,6 @@ import java.util.function.Function;
 public class MissaoFactory {
 
     public static final String ID_NAVE = "A-1";
-    public static final int CAPACIDADE_NAVE = 5;
 
     // Tripulação da versão original, usada em ciclo conforme a quantidade da dificuldade.
     private static final List<Function<Posicao, Passageiro>> TRIPULACAO = List.of(
@@ -69,7 +68,8 @@ public class MissaoFactory {
             inimigos.add(new Inimigo(sortearLivre(mapa, ocupadas), movimento));
         }
 
-        Nave nave = new Nave(ID_NAVE, CAPACIDADE_NAVE, Posicao.ORIGEM);
+        // A capacidade vem da dificuldade (ADR-006); na Fase 0 era sempre 5.
+        Nave nave = new Nave(ID_NAVE, dificuldade.capacidadeNave(), Posicao.ORIGEM);
         return new Missao(mapa, nave, passageiros, asteroides, inimigos);
     }
 

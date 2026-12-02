@@ -16,6 +16,18 @@ class DificuldadeTest {
     }
 
     @Test
+    @DisplayName("capacidade da nave por dificuldade e viagens mínimas até a plataforma (ADR-006)")
+    void capacidadeEViagens() {
+        assertEquals(4, Dificuldade.FACIL.capacidadeNave());
+        assertEquals(3, Dificuldade.MEDIO.capacidadeNave());
+        assertEquals(2, Dificuldade.DIFICIL.capacidadeNave());
+
+        assertEquals(1, Dificuldade.FACIL.viagensNecessarias());
+        assertEquals(2, Dificuldade.MEDIO.viagensNecessarias());
+        assertEquals(3, Dificuldade.DIFICIL.viagensNecessarias());
+    }
+
+    @Test
     @DisplayName("interpreta o texto digitado, com ou sem acento, e usa médio como padrão")
     void interpretaTexto() {
         assertEquals(Dificuldade.FACIL, Dificuldade.deTexto("facil"));

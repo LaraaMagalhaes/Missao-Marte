@@ -83,11 +83,61 @@ class MissaoTest {
     }
 
     @Test
+    @DisplayName("fora da plataforma ninguém desembarca")
+    void desembarqueForaDaPlataforma() {
+        Missao missao = CenarioDeTeste.mapaDeRaio(2).professorEm(1, 0).criar();
+        missao.nave().mover(Direcao.DIREITA, missao.mapa());
+        missao.embarcar(missao.passageiroSobANave().orElseThrow());
+
+        assertTrue(missao.desembarcarNaPlataforma().isEmpty());
+        assertEquals(1, missao.nave().quantidadeABordo());
+        assertTrue(missao.passageirosEntregues().isEmpty());
+    }
+
+    @Test
+    @DisplayName("na plataforma, todos a bordo são entregues e a nave fica vazia")
+    void desembarqueNaPlataforma() {
+        Missao missao = CenarioDeTeste.mapaDeRaio(2).professorEm(1, 0).engenheiroEm(2, 2).criar();
+        missao.nave().mover(Direcao.DIREITA, missao.mapa());
+        missao.embarcar(missao.passageiroSobANave().orElseThrow());
+        missao.nave().mover(Direcao.ESQUERDA, missao.mapa());
+
+        assertEquals(1, missao.desembarcarNaPlataforma().size());
+
+        assertEquals(0, missao.nave().quantidadeABordo());
+        assertEquals(1, missao.passageirosEntregues().size());
+        assertFalse(missao.todosEntregues());
+        assertTrue(missao.desembarcarNaPlataforma().isEmpty());
+    }
+
+    @Test
+    @DisplayName("superfície + a bordo + entregues é sempre o total de passageiros")
+    void indicadoresFecham() {
+        Missao missao = CenarioDeTeste.mapaDeRaio(2).professorEm(1, 0).engenheiroEm(2, 0).criar();
+        assertEquals(2, total(missao));
+
+        missao.nave().mover(Direcao.DIREITA, missao.mapa());
+        missao.embarcar(missao.passageiroSobANave().orElseThrow());
+        assertEquals(2, total(missao));
+
+        missao.nave().mover(Direcao.ESQUERDA, missao.mapa());
+        missao.desembarcarNaPlataforma();
+        assertEquals(2, total(missao));
+        assertEquals(1, missao.passageirosNaSuperficie().size());
+        assertEquals(1, missao.passageirosEntregues().size());
+    }
+
+    @Test
     @DisplayName("uma estratégia que leva o inimigo para fora do mapa é recusada")
     void estrategiaForaDoMapa() {
         EstrategiaMovimento paraFora = (atual, mapa) -> new Posicao(99, 99);
         Missao missao = CenarioDeTeste.mapaDeRaio(2).inimigoEm(2, 0, paraFora).criar();
 
         assertThrows(IllegalStateException.class, missao::moverInimigos);
+    }
+
+    private static int total(Missao missao) {
+        return missao.passageirosNaSuperficie().size() + missao.nave().quantidadeABordo()
+                + missao.passageirosEntregues().size();
     }
 }

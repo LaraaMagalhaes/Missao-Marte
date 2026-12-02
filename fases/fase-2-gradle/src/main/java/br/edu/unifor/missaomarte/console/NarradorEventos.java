@@ -1,6 +1,7 @@
 package br.edu.unifor.missaomarte.console;
 
 import br.edu.unifor.missaomarte.application.EventoPartida;
+import br.edu.unifor.missaomarte.application.Partida;
 
 /** Texto exibido no console para cada evento de turno (mensagens da versão original). */
 public class NarradorEventos {
@@ -12,8 +13,11 @@ public class NarradorEventos {
             case PASSAGEIRO_EMBARCADO -> String.format("Passageiro %s embarcado com sucesso! +%d pontos!",
                     evento.passageiro(), evento.valor());
             case SEM_PASSAGEIRO_NA_POSICAO -> "Nenhum passageiro nesta posição.";
-            case NAVE_CHEIA -> "Nave cheia! Não há espaço para mais passageiros.";
-            case COLISAO -> String.format("Alerta! Colisão detectada! Vidas restantes: %d", evento.valor());
+            case NAVE_CHEIA -> "Nave cheia! Leve os passageiros à plataforma 'L' em (0,0) para liberar espaço.";
+            case PASSAGEIROS_ENTREGUES -> String.format(
+                    "Plataforma alcançada! %d passageiro(s) desembarcado(s) em segurança.", evento.valor());
+            case COLISAO -> String.format("Alerta! Colisão detectada! -%d pontos. Vidas restantes: %d",
+                    Partida.PENALIDADE_COLISAO, evento.valor());
             case NAVE_DESTRUIDA -> "GAME OVER! A nave foi destruída.";
             case PONTUACAO_ESGOTADA -> "Combustível/Pontuação zerada! Missão perdida.";
             case RETORNE_A_PLATAFORMA -> "✨ ALERTA: Todos os passageiros resgatados! "

@@ -43,6 +43,13 @@ public class Nave implements ElementoMapa {
         return true;
     }
 
+    /** Esvazia a nave e devolve quem estava a bordo, na ordem em que embarcou. */
+    public List<Passageiro> desembarcarTodos() {
+        List<Passageiro> desembarcados = List.copyOf(aBordo);
+        aBordo.clear();
+        return desembarcados;
+    }
+
     public void perderVida() {
         if (vidas > 0) {
             vidas--;

@@ -58,6 +58,8 @@ class JogoConsoleTest {
                 "1", "Ana", "facil", "3", "", "d", "c", "a", "2", "4");
 
         assertTrue(saida.contains("Passageiro Prof. 0 embarcado com sucesso! +10 pontos!"));
+        assertTrue(saida.contains("A bordo: 1/5 | Entregues: 0/1 | Restantes: 0"));
+        assertTrue(saida.contains("Plataforma alcançada! 1 passageiro(s) desembarcado(s) em segurança."));
         assertTrue(saida.contains("🚀 DECOLAGEM AUTORIZADA! Nave acoplada à plataforma em (0,0)."));
         assertTrue(saida.contains(" - Pontuação Final: 38 pontos"));
         assertTrue(saida.contains(" - Movimentos Efetuados: 2"));
