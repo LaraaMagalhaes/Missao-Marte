@@ -2,38 +2,58 @@ package br.edu.unifor.missaomarte.gdx;
 
 import br.edu.unifor.missaomarte.application.ranking.RankingIndisponivelException;
 import br.edu.unifor.missaomarte.application.ranking.RegistroRanking;
+import br.edu.unifor.missaomarte.domain.TipoElemento;
+import br.edu.unifor.missaomarte.gdx.Botao.Estilo;
 import br.edu.unifor.missaomarte.gdx.MenuPrincipal.Opcao;
+import br.edu.unifor.missaomarte.gdx.SonsDaPartida.Som;
+import br.edu.unifor.missaomarte.gdx.VisualDaNave.EstagioDano;
 import com.badlogic.gdx.Input.Buttons;
 import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.InputProcessor;
 import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer.ShapeType;
+import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Vector2;
+import java.util.List;
 import java.util.Optional;
 
 /**
- * Menu principal. Escolha por número (1 a 5), por setas + Enter ou com o mouse
- * (passar por cima destaca, clicar confirma). A navegação e a geometria ficam em
- * {@link MenuPrincipal}; esta tela só converte a entrada e desenha.
+ * Menu principal. Escolha por número (1 a 5), por setas + Enter ou com o mouse (passar por cima
+ * destaca, clicar confirma). A navegação e a geometria ficam em {@link MenuPrincipal}; esta tela
+ * converte a entrada, desenha as opções como botões e anima a nave e os personagens ao redor.
  *
- * <p>Limpar o ranking pede confirmação, como no console ("S" para sim).
+ * <p>Resetar o ranking abre uma confirmação com botões "Sim, apagar" e "Cancelar" (ou S/N).
  */
 public class TelaMenu extends TelaBase {
 
-    private static final Color FAIXA = new Color(0.16f, 0.12f, 0.28f, 1f);
+    private static final Color OPCAO = new Color(0.14f, 0.14f, 0.34f, 0.9f);
+    private static final Color OPCAO_MARCADA = new Color(0.93f, 0.52f, 0.16f, 0.95f);
 
-    private final MissaoMarteJogo jogo;
     private final MenuPrincipal menu = new MenuPrincipal();
-    private boolean confirmandoLimpeza;
+    private final Botao confirmar;
+    private final Botao cancelar;
     private String aviso = "";
     private Color corAviso = TEXTO_SECUNDARIO;
     private Optional<RegistroRanking> recorde = Optional.empty();
 
     public TelaMenu(MissaoMarteJogo jogo) {
-        super(jogo.recursos());
-        this.jogo = jogo;
+        super(jogo);
+        confirmar = botoes.adicionar(new Botao("Sim, apagar", 250f, 252f, 140f, 42f, Estilo.PERIGO, this::limparRanking));
+        cancelar = botoes.adicionar(new Botao("Cancelar", 410f, 252f, 140f, 42f, Estilo.SECUNDARIO, this::cancelarLimpeza));
+        mostrarConfirmacao(false);
         carregarRecorde();
+    }
+
+    private boolean confirmando() {
+        return confirmar.habilitado();
+    }
+
+    private void mostrarConfirmacao(boolean mostrar) {
+        confirmar.habilitado(mostrar);
+        cancelar.habilitado(mostrar);
     }
 
     // ------------------------------------------------------------------ entrada
@@ -43,25 +63,25 @@ public class TelaMenu extends TelaBase {
         return new InputAdapter() {
             @Override
             public boolean keyDown(int tecla) {
-                return confirmandoLimpeza ? confirmarLimpeza(tecla) : navegar(tecla);
+                return confirmando() ? confirmarPorTecla(tecla) : navegar(tecla);
             }
 
             @Override
             public boolean mouseMoved(int telaX, int telaY) {
-                if (confirmandoLimpeza) {
-                    return false;
-                }
-                opcaoSob(telaX, telaY).ifPresent(menu::selecionar);
-                return true;
+                Optional<Opcao> sob = confirmando() ? Optional.empty() : opcaoSob(telaX, telaY);
+                sob.ifPresent(menu::selecionar);
+                mudarCursor(sob.isPresent());
+                return sob.isPresent();
             }
 
             @Override
             public boolean touchDown(int telaX, int telaY, int ponteiro, int botao) {
-                if (confirmandoLimpeza || botao != Buttons.LEFT) {
+                if (confirmando() || botao != Buttons.LEFT) {
                     return false;
                 }
                 Optional<Opcao> clicada = opcaoSob(telaX, telaY);
                 clicada.ifPresent(opcao -> {
+                    assets.tocar(Som.CLIQUE);
                     menu.selecionar(opcao);
                     executar(opcao);
                 });
@@ -88,6 +108,7 @@ public class TelaMenu extends TelaBase {
             case Keys.ENTER:
             case Keys.NUMPAD_ENTER:
             case Keys.SPACE:
+                assets.tocar(Som.CLIQUE);
                 executar(menu.selecionada());
                 return true;
             case Keys.ESCAPE:
@@ -99,6 +120,7 @@ public class TelaMenu extends TelaBase {
                     avisar("Opção inválida. Tente novamente.", ALERTA);
                     return false;
                 }
+                assets.tocar(Som.CLIQUE);
                 menu.selecionar(atalho.get());
                 executar(atalho.get());
                 return true;
@@ -122,31 +144,40 @@ public class TelaMenu extends TelaBase {
             case COMO_JOGAR -> jogo.irPara(new TelaComoJogar(jogo));
             case RANKING -> jogo.irPara(new TelaRanking(jogo));
             case RESETAR_RANKING -> {
-                confirmandoLimpeza = true;
-                avisar("Você realmente deseja limpar o histórico de ranking? (S/N)", DESTAQUE);
+                mostrarConfirmacao(true);
+                mudarCursor(false);
+                avisar("", TEXTO_SECUNDARIO);
             }
             case SAIR -> jogo.sair();
         }
     }
 
-    private boolean confirmarLimpeza(int tecla) {
+    private boolean confirmarPorTecla(int tecla) {
         if (tecla == Keys.S || tecla == Keys.Y) {
-            confirmandoLimpeza = false;
-            try {
-                jogo.ranking().limpar();
-                recorde = Optional.empty();
-                avisar("Ranking resetado com sucesso!", SUCESSO);
-            } catch (RankingIndisponivelException e) {
-                avisar("Erro ao resetar ranking: " + e.getMessage(), ALERTA);
-            }
+            limparRanking();
             return true;
         }
         if (tecla == Keys.N || tecla == Keys.ESCAPE) {
-            confirmandoLimpeza = false;
-            avisar("Operação cancelada.", TEXTO_SECUNDARIO);
+            cancelarLimpeza();
             return true;
         }
         return false;
+    }
+
+    private void limparRanking() {
+        mostrarConfirmacao(false);
+        try {
+            jogo.ranking().limpar();
+            recorde = Optional.empty();
+            avisar("Ranking resetado com sucesso!", SUCESSO);
+        } catch (RankingIndisponivelException e) {
+            avisar("Erro ao resetar ranking: " + e.getMessage(), ALERTA);
+        }
+    }
+
+    private void cancelarLimpeza() {
+        mostrarConfirmacao(false);
+        avisar("Operação cancelada.", TEXTO_SECUNDARIO);
     }
 
     private void carregarRecorde() {
@@ -166,38 +197,77 @@ public class TelaMenu extends TelaBase {
 
     @Override
     protected void desenhar(float delta) {
-        Opcao selecionada = menu.selecionada();
-        float faixaX = MenuPrincipal.X - 16f;
-        float faixaLargura = MenuPrincipal.LARGURA + 32f;
-        float faixaY = menu.baseDaFaixa(selecionada);
+        desenharPersonagens();
 
+        Opcao selecionada = menu.selecionada();
         formas(ShapeType.Filled, formas -> {
-            formas.setColor(FAIXA);
-            formas.rect(faixaX, faixaY, faixaLargura, MenuPrincipal.ALTURA_LINHA);
+            for (Opcao opcao : Opcao.values()) {
+                float y = menu.baseDaFaixa(opcao) + 3f;
+                formas.setColor(0f, 0f, 0f, 0.35f);
+                Pincel.arredondado(formas, MenuPrincipal.X + 2f, y - 3f, MenuPrincipal.LARGURA, MenuPrincipal.ALTURA_LINHA - 6f, 10f);
+                formas.setColor(opcao == selecionada ? OPCAO_MARCADA : OPCAO);
+                Pincel.arredondado(formas, MenuPrincipal.X, y, MenuPrincipal.LARGURA, MenuPrincipal.ALTURA_LINHA - 6f, 10f);
+            }
         });
         formas(ShapeType.Line, formas -> {
-            formas.setColor(DESTAQUE);
-            formas.rect(faixaX, faixaY, faixaLargura, MenuPrincipal.ALTURA_LINHA);
+            for (Opcao opcao : Opcao.values()) {
+                formas.setColor(opcao == selecionada ? DESTAQUE : BORDA_PAINEL);
+                Pincel.contornoArredondado(formas, MenuPrincipal.X, menu.baseDaFaixa(opcao) + 3f,
+                        MenuPrincipal.LARGURA, MenuPrincipal.ALTURA_LINHA - 6f, 10f);
+            }
         });
 
         float centro = RecursosGraficos.LARGURA / 2f;
         textos(() -> {
-            textoCentralizado("MISSÃO MARTE UNIFOR", centro, 530f, 2.6f, DESTAQUE);
-            textoCentralizado("Pilote sua nave, salve os passageiros e desvie dos perigos!", centro, 462f, 1.1f,
+            tituloCentralizado("MISSÃO MARTE", centro, 545f, 3.4f, DESTAQUE);
+            tituloCentralizado("UNIFOR", centro, 486f, 1.4f, CIANO);
+            textoCentralizado("Pilote sua nave, resgate a tripulação e desvie dos perigos!", centro, 452f, 1f,
                     TEXTO_SECUNDARIO);
-
             for (Opcao opcao : Opcao.values()) {
-                boolean marcada = opcao == selecionada;
-                texto((marcada ? "> " : "   ") + opcao.numero() + "  " + opcao.rotulo(),
-                        MenuPrincipal.X, menu.topoDoTexto(opcao), 1.4f, marcada ? DESTAQUE : TEXTO);
+                Color cor = opcao == selecionada ? TEXTO : TEXTO_SECUNDARIO;
+                texto(opcao.numero() + "", MenuPrincipal.X + 18f, menu.topoDoTexto(opcao), 1.4f, DESTAQUE);
+                texto(opcao.rotulo(), MenuPrincipal.X + 50f, menu.topoDoTexto(opcao), 1.4f, cor);
             }
-
             recorde.ifPresent(melhor -> textoCentralizado(
                     String.format("Recorde: %s, %d pontos", melhor.piloto(), melhor.pontuacao()),
-                    centro, 150f, 1f, TEXTO_SECUNDARIO));
-            textoCentralizado(aviso, centro, 118f, 1.1f, corAviso);
-            textoCentralizado("Setas ou mouse: escolher   |   Enter ou clique: confirmar   |   1 a 5: atalho",
-                    centro, 40f, 1f, TEXTO_SECUNDARIO);
+                    centro, 160f, 1f, DESTAQUE));
+            textoCentralizado(aviso, centro, 132f, 1.05f, corAviso);
+            textoCentralizado("Setas ou mouse escolhem   |   Enter ou clique confirma   |   1 a 5: atalho   |   M: som",
+                    centro, 30f, 0.85f, TEXTO_SECUNDARIO);
         });
+
+        if (confirmando()) {
+            formas(ShapeType.Filled, formas -> {
+                formas.setColor(0f, 0f, 0f, 0.6f);
+                formas.rect(0f, 0f, RecursosGraficos.LARGURA, RecursosGraficos.ALTURA);
+            });
+            painel(220f, 236f, 360f, 130f);
+            textos(() -> {
+                tituloCentralizado("Apagar o ranking?", centro, 350f, 1.5f, DESTAQUE);
+                textoCentralizado("Todos os registros serão perdidos.  (S / N)", centro, 318f, 0.95f, TEXTO_SECUNDARIO);
+            });
+        }
+    }
+
+    /** Nave e personagens animados nas laterais do menu, só de enfeite. */
+    private void desenharPersonagens() {
+        SpriteBatch batch = recursos.batch();
+        batch.begin();
+        float flutuar = MathUtils.sin(tempo * 1.8f) * 6f;
+        batch.draw(assets.nave(EstagioDano.INTACTA), 96f, 470f + flutuar, 24f, 24f, 48f, 48f, 1.6f, 1.6f,
+                -20f + MathUtils.sin(tempo) * 6f);
+        float ufoX = 640f + MathUtils.sin(tempo * 0.7f) * 40f;
+        TextureRegion ufo = assets.inimigo();
+        batch.draw(ufo, ufoX, 460f + MathUtils.sin(tempo * 2.4f) * 8f, 50f, 54f);
+        List<TipoElemento> tipos = List.of(TipoElemento.ASTRONAUTA, TipoElemento.PROFESSOR, TipoElemento.ENGENHEIRO);
+        float[][] lugares = {{90f, 170f}, {690f, 230f}, {168f, 300f}};
+        for (int i = 0; i < tipos.size(); i++) {
+            TextureRegion quadro = assets.passageiro(tipos.get(i), tempo + i * 0.5f);
+            float altura = 110f;
+            float largura = altura * quadro.getRegionWidth() / quadro.getRegionHeight();
+            float bob = MathUtils.sin(tempo * 1.5f + i * 2f) * 4f;
+            batch.draw(quadro, lugares[i][0] - largura / 2f, lugares[i][1] + bob, largura, altura);
+        }
+        batch.end();
     }
 }

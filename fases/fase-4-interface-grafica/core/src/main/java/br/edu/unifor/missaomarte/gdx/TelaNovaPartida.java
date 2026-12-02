@@ -1,27 +1,51 @@
 package br.edu.unifor.missaomarte.gdx;
 
-import br.edu.unifor.missaomarte.application.Partida;
 import br.edu.unifor.missaomarte.domain.Dificuldade;
 import br.edu.unifor.missaomarte.domain.Mapa;
-import br.edu.unifor.missaomarte.domain.Missao;
+import br.edu.unifor.missaomarte.domain.TipoElemento;
+import br.edu.unifor.missaomarte.gdx.Botao.Estilo;
+import br.edu.unifor.missaomarte.gdx.VisualDaNave.EstagioDano;
 import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.InputProcessor;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer.ShapeType;
+import com.badlogic.gdx.math.MathUtils;
+import java.util.EnumMap;
+import java.util.Map;
 
 /**
- * Pergunta nome, dificuldade e tamanho do mapa e cria a {@link Partida}.
- * O estado do formulário e suas regras ficam em {@link FormularioNovaPartida}; a tela só
- * repassa teclas e desenha. A missão é montada pela mesma {@code MissaoFactory} do console.
+ * Pergunta nome, dificuldade e tamanho do mapa e cria a partida.
+ * O estado e as regras do formulário ficam em {@link FormularioNovaPartida}; a tela só repassa
+ * teclas e cliques e desenha. Tudo é clicável: as três dificuldades, os botões − e + do mapa,
+ * Voltar e Decolar. O teclado continua funcionando como na Fase 3.
  */
 public class TelaNovaPartida extends TelaBase {
 
-    private final MissaoMarteJogo jogo;
+    private static final float PAINEL_X = 90f;
+    private static final float PAINEL_LARGURA = 620f;
+    private static final float CAMPO_X = 130f;
+    private static final float CAMPO_LARGURA = 540f;
+
     private final FormularioNovaPartida formulario = new FormularioNovaPartida();
-    private float tempo;
+    private final Map<Dificuldade, Botao> botoesDificuldade = new EnumMap<>(Dificuldade.class);
 
     public TelaNovaPartida(MissaoMarteJogo jogo) {
-        super(jogo.recursos());
-        this.jogo = jogo;
+        super(jogo);
+        float largura = (CAMPO_LARGURA - 20f) / 3f;
+        Dificuldade[] dificuldades = Dificuldade.values();
+        for (int i = 0; i < dificuldades.length; i++) {
+            Dificuldade dificuldade = dificuldades[i];
+            botoesDificuldade.put(dificuldade, botoes.adicionar(new Botao(dificuldade.rotulo(),
+                    CAMPO_X + i * (largura + 10f), 334f, largura, 40f, Estilo.SECUNDARIO,
+                    () -> formulario.selecionar(dificuldade))));
+        }
+        botoes.adicionar(new Botao("-", CAMPO_X, 200f, 44f, 40f, Estilo.SECUNDARIO, formulario::diminuirMapa));
+        botoes.adicionar(new Botao("+", CAMPO_X + 240f, 200f, 44f, 40f, Estilo.SECUNDARIO, formulario::aumentarMapa));
+        botoes.adicionar(new Botao("Voltar", CAMPO_X, 98f, 170f, 46f, Estilo.SECUNDARIO, this::voltar));
+        botoes.adicionar(new Botao("Decolar!", CAMPO_X + CAMPO_LARGURA - 170f, 98f, 170f, 46f, Estilo.PRINCIPAL,
+                this::decolar));
     }
 
     @Override
@@ -57,7 +81,7 @@ public class TelaNovaPartida extends TelaBase {
                         decolar();
                         return true;
                     case Keys.ESCAPE:
-                        jogo.irPara(new TelaMenu(jogo));
+                        voltar();
                         return true;
                     default:
                         return false;
@@ -66,55 +90,84 @@ public class TelaNovaPartida extends TelaBase {
         };
     }
 
+    private void voltar() {
+        jogo.irPara(new TelaMenu(jogo));
+    }
+
     private void decolar() {
-        Dificuldade dificuldade = formulario.dificuldade();
-        Missao missao = jogo.fabrica().criar(dificuldade, formulario.mapa());
         // O relógio da partida começa aqui, como o "Pressione Enter para decolar!" do console.
-        // Cada partida tem o seu relógio pausável, compartilhado com a tela para a pausa (P).
-        RelogioPausavel relogio = new RelogioPausavel(jogo.relogio());
-        Partida partida = new Partida(formulario.piloto(), dificuldade, missao, relogio);
-        jogo.irPara(new TelaPartida(jogo, partida, relogio));
+        jogo.irPara(TelaPartida.nova(jogo, formulario.piloto(), formulario.dificuldade(), formulario.mapa()));
     }
 
     @Override
     protected void desenhar(float delta) {
-        tempo += delta;
-        float centro = RecursosGraficos.LARGURA / 2f;
-        float x = 170f;
         Dificuldade dificuldade = formulario.dificuldade();
+        botoesDificuldade.forEach((opcao, botao) ->
+                botao.estilo(opcao == dificuldade ? Estilo.PRINCIPAL : Estilo.SECUNDARIO));
         Mapa mapa = formulario.mapa();
-        String cursor = ((int) (tempo * 2f)) % 2 == 0 ? "_" : " ";
+        String nome = formulario.nomeDigitado();
+        boolean cursorVisivel = ((int) (tempo * 2f)) % 2 == 0;
+
+        painel(PAINEL_X, 80f, PAINEL_LARGURA, 440f);
+        formas(ShapeType.Filled, formas -> {
+            formas.setColor(0.02f, 0.02f, 0.08f, 0.9f);
+            Pincel.arredondado(formas, CAMPO_X, 418f, CAMPO_LARGURA, 42f, 8f);
+            formas.setColor(0.02f, 0.02f, 0.08f, 0.9f);
+            Pincel.arredondado(formas, CAMPO_X + 54f, 200f, 176f, 40f, 8f);
+        });
+        formas(ShapeType.Line, formas -> {
+            formas.setColor(CIANO);
+            Pincel.contornoArredondado(formas, CAMPO_X, 418f, CAMPO_LARGURA, 42f, 8f);
+        });
+
+        desenharPrevia();
 
         textos(() -> {
-            textoCentralizado("NOVA MISSÃO", centro, 540f, 2.2f, DESTAQUE);
+            tituloCentralizado("NOVA MISSÃO", 400f, 572f, 2.4f, DESTAQUE);
 
-            texto("Nome do piloto", x, 450f, 1f, TEXTO_SECUNDARIO);
-            String nome = formulario.nomeDigitado();
-            texto(nome + cursor, x, 425f, 1.6f, TEXTO);
+            texto("NOME DO PILOTO", CAMPO_X, 486f, 0.9f, TEXTO_SECUNDARIO);
             if (nome.isEmpty()) {
-                texto("(vazio: " + FormularioNovaPartida.PILOTO_PADRAO + ")", x + 30f, 421f, 1f, TEXTO_SECUNDARIO);
+                texto("Digite seu nome (vazio: " + FormularioNovaPartida.PILOTO_PADRAO + ")", CAMPO_X + 14f, 447f,
+                        1.1f, TEXTO_SECUNDARIO);
+            } else {
+                texto(nome + (cursorVisivel ? "_" : ""), CAMPO_X + 14f, 449f, 1.4f, TEXTO);
             }
 
-            texto("Dificuldade", x, 360f, 1f, TEXTO_SECUNDARIO);
-            texto("<  " + dificuldade.rotulo() + "  >", x, 335f, 1.6f, TEXTO);
-            texto(String.format("Pontos iniciais: %d   Passageiros: %d   Asteroides: %d   Inimigos: %d",
+            texto("DIFICULDADE", CAMPO_X, 400f, 0.9f, TEXTO_SECUNDARIO);
+            texto(String.format("%d pontos iniciais   |   %d passageiros   |   %d asteroide(s) e %d inimigo(s)",
                     dificuldade.pontuacaoInicial(), dificuldade.quantidadePassageiros(),
                     dificuldade.quantidadeAsteroides(), dificuldade.quantidadeInimigos()),
-                    x, 302f, 1f, TEXTO_SECUNDARIO);
-            texto(String.format("Capacidade da nave: %d   Viagens até a plataforma: pelo menos %d",
+                    CAMPO_X, 318f, 0.9f, TEXTO);
+            texto(String.format("Nave para %d passageiros: pelo menos %d viagem(ns) até a plataforma",
                     dificuldade.capacidadeNave(), dificuldade.viagensNecessarias()),
-                    x, 282f, 1f, TEXTO_SECUNDARIO);
+                    CAMPO_X, 298f, 0.9f, TEXTO_SECUNDARIO);
 
-            texto("Tamanho do mapa", x, 240f, 1f, TEXTO_SECUNDARIO);
-            texto(String.format("%d   (%d x %d, de %d a %d)", formulario.raio(), mapa.lado(), mapa.lado(),
-                    mapa.minimo(), mapa.maximo()), x, 215f, 1.6f, TEXTO);
-            texto(String.format("Mínimo para %s: %d   Máximo na janela: %d", dificuldade.rotulo(),
-                    formulario.raioMinimo(), FormularioNovaPartida.RAIO_MAXIMO_NA_TELA),
-                    x, 180f, 1f, TEXTO_SECUNDARIO);
+            texto("TAMANHO DO MAPA", CAMPO_X, 262f, 0.9f, TEXTO_SECUNDARIO);
+            textoCentralizado(mapa.lado() + " x " + mapa.lado(), CAMPO_X + 142f, 230f, 1.4f, TEXTO);
+            texto(String.format("mínimo para %s: %d x %d   |   máximo: %d x %d", dificuldade.rotulo(),
+                    2 * formulario.raioMinimo() + 1, 2 * formulario.raioMinimo() + 1,
+                    2 * FormularioNovaPartida.RAIO_MAXIMO_NA_TELA + 1, 2 * FormularioNovaPartida.RAIO_MAXIMO_NA_TELA + 1),
+                    CAMPO_X + 300f, 228f, 0.85f, TEXTO_SECUNDARIO);
 
-            textoCentralizado("Digite o nome   |   Setas esquerda/direita: dificuldade   |   Setas cima/baixo: mapa",
-                    centro, 90f, 1f, TEXTO_SECUNDARIO);
-            textoCentralizado("Enter: decolar   |   Esc: voltar ao menu", centro, 62f, 1f, DESTAQUE);
+            textoCentralizado("Teclado: digite o nome, setas mudam dificuldade e mapa, Enter decola, Esc volta",
+                    400f, 66f, 0.85f, TEXTO_SECUNDARIO);
         });
+    }
+
+    /** Nave e passageiros animados acima do painel, só para dar vida à tela. */
+    private void desenharPrevia() {
+        SpriteBatch batch = recursos.batch();
+        batch.begin();
+        float flutuar = MathUtils.sin(tempo * 2.2f) * 5f;
+        TextureRegion nave = assets.nave(EstagioDano.INTACTA);
+        batch.draw(nave, 600f, 524f + flutuar, 24f, 24f, 48f, 48f, 1.1f, 1.1f, -15f);
+        TipoElemento[] tipos = {TipoElemento.PROFESSOR, TipoElemento.ENGENHEIRO, TipoElemento.ASTRONAUTA};
+        for (int i = 0; i < tipos.length; i++) {
+            TextureRegion quadro = assets.passageiro(tipos[i], tempo + i * 0.4f);
+            float altura = 54f;
+            float largura = altura * quadro.getRegionWidth() / quadro.getRegionHeight();
+            batch.draw(quadro, 118f + i * 40f - largura / 2f, 522f, largura, altura);
+        }
+        batch.end();
     }
 }
