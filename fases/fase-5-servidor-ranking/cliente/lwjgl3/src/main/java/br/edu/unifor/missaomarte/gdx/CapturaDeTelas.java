@@ -2,6 +2,8 @@ package br.edu.unifor.missaomarte.gdx;
 
 import br.edu.unifor.missaomarte.application.MissaoFactory;
 import br.edu.unifor.missaomarte.application.ranking.ServicoRanking;
+import br.edu.unifor.missaomarte.application.servidor.ContaDoJogador;
+import br.edu.unifor.missaomarte.gdx.rede.ServidorHttp;
 import br.edu.unifor.missaomarte.infrastructure.ranking.RepositorioRankingJson;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input.Keys;
@@ -49,7 +51,8 @@ public final class CapturaDeTelas extends MissaoMarteJogo {
     private CapturaDeTelas(Path pasta, Path arquivoRanking) {
         super(new MissaoFactory(new Random(1)),
                 new ServicoRanking(new RepositorioRankingJson(arquivoRanking), Clock.systemDefaultZone()),
-                Clock.systemDefaultZone());
+                Clock.systemDefaultZone(),
+                new ContaDoJogador(new ServidorHttp(System.getProperty("missaomarte.servidor", "http://localhost:8080"))));
         this.pasta = pasta;
         montarRoteiro();
     }

@@ -2,6 +2,7 @@ package br.edu.unifor.missaomarte.gdx;
 
 import br.edu.unifor.missaomarte.application.MissaoFactory;
 import br.edu.unifor.missaomarte.application.ranking.ServicoRanking;
+import br.edu.unifor.missaomarte.application.servidor.ContaDoJogador;
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Preferences;
@@ -20,7 +21,8 @@ import java.util.Objects;
  * resume para a tela atual, e cada {@link Screen} é um estado do jogo (padrão State).
  *
  * <p>As regras chegam prontas pelo construtor (injeção de dependência): quem escolhe a fábrica,
- * o arquivo do ranking e o relógio é o lançador de cada plataforma, não o jogo. Os recursos de
+ * o arquivo do ranking, o relógio e o servidor é o lançador de cada plataforma, não o jogo. A
+ * {@link ContaDoJogador} diz se quem joga é convidado (ranking local) ou está conectado. Os recursos de
  * vídeo ({@link RecursosGraficos}) e as imagens e sons ({@link AssetsDoJogo}) são do jogo, criados
  * no {@code create()} e liberados no {@code dispose()}.
  */
@@ -32,15 +34,17 @@ public class MissaoMarteJogo extends Game {
     private final MissaoFactory fabrica;
     private final ServicoRanking ranking;
     private final Clock relogio;
+    private final ContaDoJogador conta;
 
     private RecursosGraficos recursos;
     private AssetsDoJogo assets;
     private Preferences preferencias;
 
-    public MissaoMarteJogo(MissaoFactory fabrica, ServicoRanking ranking, Clock relogio) {
+    public MissaoMarteJogo(MissaoFactory fabrica, ServicoRanking ranking, Clock relogio, ContaDoJogador conta) {
         this.fabrica = Objects.requireNonNull(fabrica, "fabrica");
         this.ranking = Objects.requireNonNull(ranking, "ranking");
         this.relogio = Objects.requireNonNull(relogio, "relogio");
+        this.conta = Objects.requireNonNull(conta, "conta");
     }
 
     @Override
@@ -138,6 +142,10 @@ public class MissaoMarteJogo extends Game {
 
     Clock relogio() {
         return relogio;
+    }
+
+    ContaDoJogador conta() {
+        return conta;
     }
 
     private void registrar(String metodo, String detalhe) {
