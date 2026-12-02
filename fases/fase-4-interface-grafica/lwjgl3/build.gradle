@@ -1,0 +1,29 @@
+// Módulo lwjgl3: lançador desktop. Junta o core ao backend LWJGL3 e às bibliotecas nativas.
+apply plugin: 'application'
+
+dependencies {
+    implementation project(':core')
+
+    // Backend desktop (janela, OpenGL, teclado) e as bibliotecas nativas de Windows, Linux e macOS.
+    // Mesma versão do core, lida da raiz: versões diferentes de gdx e backend não são compatíveis.
+    implementation "com.badlogicgames.gdx:gdx-backend-lwjgl3:$gdxVersion"
+    implementation "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-desktop"
+}
+
+application {
+    mainClass = 'br.edu.unifor.missaomarte.lwjgl3.LancadorDesktop'
+}
+
+run {
+    // O ranking.json é gravado no diretório de trabalho. Sem isto ele iria para lwjgl3/,
+    // e não para a raiz da fase, como nas fases anteriores.
+    workingDir = rootProject.projectDir
+
+    // Repassa -Dmissaomarte.semente e -Dmissaomarte.ranking da linha de comando para o jogo.
+    systemProperties System.getProperties().findAll { it.key.toString().startsWith('missaomarte.') }
+
+    // No macOS o GLFW exige que a janela seja criada na primeira thread do processo.
+    if (System.getProperty('os.name').toLowerCase().contains('mac')) {
+        jvmArgs '-XstartOnFirstThread'
+    }
+}

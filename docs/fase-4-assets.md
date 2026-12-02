@@ -1,13 +1,13 @@
 # Fase 4 — Lista de imagens e sons a providenciar
 
-Checklist do que a Fase 4 (interface gráfica) vai usar no lugar dos quadrados coloridos e letras da Fase 3. Os nomes de arquivo abaixo são os que o código vai procurar em `core/assets/`; se algum mudar, atualize esta lista.
+Checklist do que a Fase 4 (interface gráfica) vai usar no lugar dos quadrados coloridos e letras da Fase 3. Os nomes de arquivo abaixo são os que o código vai procurar em `fases/fase-4-interface-grafica/assets/`; se algum mudar, atualize esta lista.
 
 ## Regras para escolher
 
 - **Formato:** PNG com fundo transparente (sons: `.ogg` ou `.wav`, curtos).
 - **Tamanho:** 64 x 64 px para tudo o que ocupa uma célula. A célula da janela varia de cerca de 24 px (mapa 21 x 21) a 100 px (mapa 5 x 5), e 64 px escala bem nos dois sentidos.
 - **Estilo único:** todas as imagens na mesma perspectiva (vista de cima) e no mesmo estilo (por exemplo, todas pixel art, ou todas de um mesmo pacote). Misturar estilos é o que mais deixa um jogo com cara de improvisado.
-- **Licença:** CC0 (domínio público) ou desenho próprio. Para cada arquivo, anote autor, link e licença; isso vai para `core/assets/CREDITOS.md`, exigido pelo plano da Fase 4. Boas fontes CC0: [kenney.nl](https://kenney.nl/assets) e [opengameart.org](https://opengameart.org) (filtrando por CC0).
+- **Licença:** CC0 (domínio público) ou desenho próprio. Para cada arquivo, anote autor, link e licença; isso vai para `assets/CREDITOS.md`, exigido pelo plano da Fase 4. Boas fontes CC0: [kenney.nl](https://kenney.nl/assets) e [opengameart.org](https://opengameart.org) (filtrando por CC0).
 - **Legibilidade:** os três passageiros precisam ser diferentes entre si de relance (cor de roupa, capacete, ferramenta), e os perigos precisam parecer perigosos, distintos dos passageiros.
 
 ## Obrigatórias (pedidas no plano da Fase 4)
