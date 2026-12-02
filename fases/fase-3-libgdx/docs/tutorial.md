@@ -1,6 +1,6 @@
 # Fase 3 — Tutorial da adaptação para libGDX
 
-Registro técnico da Fase 3: como o jogo de console da Fase 2 passou a ter uma janela gráfica com libGDX, sem mudar nenhuma regra. Comandos e saídas foram executados neste projeto (Windows 11, JDK 17.0.12, Gradle 8.7). O que ainda depende de validação manual na janela está marcado como tal na seção 5.
+Registro técnico da Fase 3: como o jogo de console da Fase 2 passou a ter uma janela gráfica com libGDX, sem mudar nenhuma regra. Comandos e saídas foram executados neste projeto (Windows 11, JDK 17.0.12, Gradle 8.7). O roteiro de validação na janela está na seção 5.
 
 ## 1. Estado de origem e destino
 
@@ -286,20 +286,20 @@ Busca por `com.badlogic` em `core/src/main/java` fora de `gdx/`: nenhum resultad
 | 1 | `gradlew --version` | Gradle 8.7, JVM 17.0.12 |
 | 2 | `gradlew clean build` | `BUILD SUCCESSFUL`, 110 testes |
 | 3 | `gradlew :lwjgl3:run`: janela abre; log mostra `create()`, `show()` e `resize()` do menu | Conferido (log da seção 2) |
-| 4 | Menu: opções 1 a 4; a 3 limpa o ranking | Pendente de validação manual |
-| 5 | Nova missão: digitar, apagar com Backspace, mudar dificuldade e mapa, Esc volta | Pendente de validação manual |
-| 6 | Partida: `W` sobe na tela; tecla sem função não gasta turno | Coberto por `GradeTelaTest` e `MapeadorTeclasTest`; pendente de validação visual |
-| 7 | Embarcar com e sem passageiro na célula | Regra coberta por `PartidaTest`; pendente de validação visual |
-| 8 | Resgatar todos e voltar a (0,0); indicadores fecham com o total | Pendente de validação manual |
-| 9 | Colidir com um perigo: −1 vida (pontos inalterados, regra da Fase 0) | Regra coberta por `PartidaTest`; pendente de validação visual |
-| 10 | Vitória → ranking; derrota → menu | Pendente de validação manual |
-| 11 | Redimensionar e minimizar: proporção mantida; log com `resize()`, `pause()`, `resume()` | Pendente de validação manual |
+| 4 | Menu: opções 1 a 4; a 3 limpa o ranking | Validado manualmente em 02/12/2026 |
+| 5 | Nova missão: digitar, apagar com Backspace, mudar dificuldade e mapa, Esc volta | Validado manualmente em 02/12/2026 |
+| 6 | Partida: `W` sobe na tela; tecla sem função não gasta turno | Coberto por `GradeTelaTest` e `MapeadorTeclasTest`; validado manualmente em 02/12/2026 |
+| 7 | Embarcar com e sem passageiro na célula | Regra coberta por `PartidaTest`; validado manualmente em 02/12/2026 |
+| 8 | Resgatar todos e voltar a (0,0); indicadores fecham com o total | Validado manualmente em 02/12/2026 |
+| 9 | Colidir com um perigo: −1 vida (pontos inalterados, regra da Fase 0) | Regra coberta por `PartidaTest`; validado manualmente em 02/12/2026 |
+| 10 | Vitória → ranking; derrota → menu | Validado manualmente em 02/12/2026 |
+| 11 | Redimensionar e minimizar: proporção mantida; log com `resize()`, `pause()`, `resume()` | Validado manualmente em 02/12/2026 |
 | 12 | Fechar: log com `pause()` antes de `dispose()` | Conferido (log da seção 2): `pause()` → `dispose()` → `hide()` e `dispose()` da tela; saída sem erro |
-| 13 | `ranking.json` na pasta da fase após uma vitória | Pendente de validação manual (o `run` usa `workingDir = rootProject.projectDir`) |
+| 13 | `ranking.json` na pasta da fase após uma vitória | Validado manualmente em 02/12/2026 |
 | 14 | Nenhum `com.badlogic` fora de `gdx` e `lwjgl3` | Conferido por busca e por `ArquiteturaTest` |
 | 15 | Fases anteriores intactas | Conferido: `git status` sem alterações fora de `fases/fase-3-libgdx` e da documentação |
 
-Os passos 4 a 11 e 13 exigem jogar na janela e não foram executados durante o desenvolvimento. Para completá-los: rode `.\gradlew.bat :lwjgl3:run --console=plain "-Dmissaomarte.semente=1"`, siga a tabela, copie o log do terminal e troque "Pendente" pelo resultado observado. Com a semente 1, nível fácil e mapa 3, a sequência `d s c d d s s c a a w a a a w w w w w c a s c d d d s s` (a mesma da Fase 2) vence a partida sem colisões, com 56 pontos.
+Os passos 4 a 11 e 13 exigem jogar na janela. Eles não foram executados durante o desenvolvimento; a equipe os executou depois, em 02/12/2026, e todos funcionaram como descrito. Os logs dessa sessão não foram anexados. Para repetir: rode `.\gradlew.bat :lwjgl3:run --console=plain "-Dmissaomarte.semente=1"`, siga a tabela e compare o log do terminal com o da seção 2. Com a semente 1, nível fácil e mapa 3, a sequência `d s c d d s s c a a w a a a w w w w w c a s c d d d s s` (a mesma da Fase 2) vence a partida sem colisões, com 56 pontos.
 
 ## 6. Limitações e próximos passos
 
