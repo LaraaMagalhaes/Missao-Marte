@@ -10,7 +10,8 @@ import java.util.Optional;
  * da versão original (w/a/s/d/c/q) e acrescenta as setas, o espaço e o Esc.
  *
  * <p>Tecla sem comando devolve vazio, e a tela não executa turno nenhum:
- * assim uma tecla errada não custa ponto nem move os inimigos.
+ * assim uma tecla errada não custa ponto nem move os inimigos. A pausa ({@code P}) é tratada
+ * pela própria tela, porque não é uma ação da partida.
  *
  * <p>Fica fora das telas para poder ser testada sem janela e para que outra forma de
  * entrada (toque na Fase 6, por exemplo) gere os mesmos comandos sem mexer em {@code Partida}.
@@ -44,6 +45,6 @@ public final class MapeadorTeclas {
 
     /** Texto de ajuda exibido na tela da partida, coerente com o mapeamento acima. */
     public String ajuda() {
-        return "W A S D ou setas: mover   C ou Espaço: embarcar   Q ou Esc: abortar";
+        return "W A S D ou setas: mover   C ou Espaço: embarcar   P: pausar   Q ou Esc: abortar";
     }
 }

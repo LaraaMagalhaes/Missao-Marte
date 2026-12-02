@@ -31,6 +31,10 @@ import java.util.stream.Collectors;
  * <p>O jogo continua por turnos, como no console: {@code render()} redesenha o mesmo estado
  * cerca de 60 vezes por segundo, mas o estado só muda dentro de {@code keyDown}, uma vez por
  * tecla válida. Tecla sem comando não executa turno.
+ *
+ * <p>Pausa: {@code P} congela o {@link RelogioPausavel} da partida e bloqueia os turnos. Minimizar
+ * a janela (ou o Android mandar o app para segundo plano) chama {@link #pause()}, que pausa do
+ * mesmo jeito. Pausar é coisa da interface, não da regra: não existe {@code Comando} para isso.
  */
 public class TelaPartida extends TelaBase {
 
@@ -45,8 +49,11 @@ public class TelaPartida extends TelaBase {
     private static final Color LINHA_GRADE = new Color(0.22f, 0.21f, 0.33f, 1f);
     private static final Color CAIXA_FIM = new Color(0.03f, 0.03f, 0.08f, 1f);
 
+    static final int TECLA_PAUSA = Keys.P;
+
     private final MissaoMarteJogo jogo;
     private final Partida partida;
+    private final RelogioPausavel relogio;
     private final GradeTela grade;
     private final MapeadorTeclas mapeador = new MapeadorTeclas();
     private final TextosEventos textosEventos = new TextosEventos();
@@ -55,10 +62,12 @@ public class TelaPartida extends TelaBase {
     private Optional<ResultadoVitoria> vitoria = Optional.empty();
     private String avisoRanking = "";
 
-    public TelaPartida(MissaoMarteJogo jogo, Partida partida) {
+    /** @param relogio o mesmo relógio entregue à {@code partida}, para que a pausa congele a duração */
+    public TelaPartida(MissaoMarteJogo jogo, Partida partida, RelogioPausavel relogio) {
         super(jogo.recursos());
         this.jogo = jogo;
         this.partida = partida;
+        this.relogio = relogio;
         this.grade = new GradeTela(partida.missao().mapa(), GRADE_X, GRADE_Y, GRADE_LADO, GRADE_LADO);
     }
 
@@ -69,9 +78,46 @@ public class TelaPartida extends TelaBase {
         return new InputAdapter() {
             @Override
             public boolean keyDown(int tecla) {
-                return partida.estado().encerrada() ? teclaNoFim(tecla) : teclaNoTurno(tecla);
+                if (partida.estado().encerrada()) {
+                    return teclaNoFim(tecla);
+                }
+                if (relogio.pausado()) {
+                    return teclaNaPausa(tecla);
+                }
+                if (tecla == TECLA_PAUSA) {
+                    relogio.pausar();
+                    return true;
+                }
+                return teclaNoTurno(tecla);
             }
         };
+    }
+
+    /** Janela minimizada ou app em segundo plano: pausa a partida em andamento. */
+    @Override
+    public void pause() {
+        super.pause();
+        if (!partida.estado().encerrada()) {
+            relogio.pausar();
+        }
+    }
+
+    private boolean teclaNaPausa(int tecla) {
+        switch (tecla) {
+            case TECLA_PAUSA:
+            case Keys.ENTER:
+            case Keys.NUMPAD_ENTER:
+            case Keys.SPACE:
+                relogio.retomar();
+                return true;
+            case Keys.Q:
+            case Keys.ESCAPE:
+                partida.executar(Comando.ABORTAR);
+                jogo.irPara(new TelaMenu(jogo));
+                return true;
+            default:
+                return false;
+        }
     }
 
     private boolean teclaNoTurno(int tecla) {
@@ -141,6 +187,8 @@ public class TelaPartida extends TelaBase {
 
         if (partida.estado().encerrada()) {
             desenharFimDePartida();
+        } else if (relogio.pausado()) {
+            desenharPausa();
         }
     }
 
@@ -236,6 +284,33 @@ public class TelaPartida extends TelaBase {
         textoQuebrado(AparenciaElemento.legenda(), x, 190f, PAINEL_LARGURA, 0.95f, TEXTO_SECUNDARIO);
     }
 
+    private void desenharPausa() {
+        float largura = 400f;
+        float altura = 150f;
+        float x = grade.origemX() + (grade.lado() - largura) / 2f;
+        float y = grade.origemY() + (grade.lado() - altura) / 2f;
+        caixa(x, y, largura, altura, DESTAQUE);
+
+        float centro = x + largura / 2f;
+        textos(() -> {
+            textoCentralizado("PAUSADO", centro, y + altura - 18f, 2f, DESTAQUE);
+            textoCentralizado("O tempo da missão está parado.", centro, y + altura - 66f, 1f, TEXTO);
+            textoCentralizado("P, Enter ou Espaço: continuar", centro, y + 52f, 1f, TEXTO_SECUNDARIO);
+            textoCentralizado("Q ou Esc: abandonar a missão", centro, y + 30f, 1f, TEXTO_SECUNDARIO);
+        });
+    }
+
+    private void caixa(float x, float y, float largura, float altura, Color borda) {
+        formas(ShapeType.Filled, formas -> {
+            formas.setColor(CAIXA_FIM);
+            formas.rect(x, y, largura, altura);
+        });
+        formas(ShapeType.Line, formas -> {
+            formas.setColor(borda);
+            formas.rect(x, y, largura, altura);
+        });
+    }
+
     private void desenharFimDePartida() {
         boolean venceu = partida.estado() == EstadoPartida.VITORIA;
         float largura = 400f;
@@ -244,14 +319,7 @@ public class TelaPartida extends TelaBase {
         float y = grade.origemY() + (grade.lado() - altura) / 2f;
         Color corDestaque = venceu ? SUCESSO : ALERTA;
 
-        formas(ShapeType.Filled, formas -> {
-            formas.setColor(CAIXA_FIM);
-            formas.rect(x, y, largura, altura);
-        });
-        formas(ShapeType.Line, formas -> {
-            formas.setColor(corDestaque);
-            formas.rect(x, y, largura, altura);
-        });
+        caixa(x, y, largura, altura, corDestaque);
 
         float centro = x + largura / 2f;
         textos(() -> {

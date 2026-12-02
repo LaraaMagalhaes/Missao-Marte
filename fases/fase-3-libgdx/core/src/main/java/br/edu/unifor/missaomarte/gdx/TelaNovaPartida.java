@@ -70,8 +70,10 @@ public class TelaNovaPartida extends TelaBase {
         Dificuldade dificuldade = formulario.dificuldade();
         Missao missao = jogo.fabrica().criar(dificuldade, formulario.mapa());
         // O relógio da partida começa aqui, como o "Pressione Enter para decolar!" do console.
-        Partida partida = new Partida(formulario.piloto(), dificuldade, missao, jogo.relogio());
-        jogo.irPara(new TelaPartida(jogo, partida));
+        // Cada partida tem o seu relógio pausável, compartilhado com a tela para a pausa (P).
+        RelogioPausavel relogio = new RelogioPausavel(jogo.relogio());
+        Partida partida = new Partida(formulario.piloto(), dificuldade, missao, relogio);
+        jogo.irPara(new TelaPartida(jogo, partida, relogio));
     }
 
     @Override

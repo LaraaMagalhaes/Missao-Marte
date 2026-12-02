@@ -44,10 +44,19 @@ class MapeadorTeclasTest {
     }
 
     @ParameterizedTest(name = "tecla {0} não vira comando")
-    @ValueSource(ints = {Keys.E, Keys.X, Keys.ENTER, Keys.NUM_1, Keys.SHIFT_LEFT, Keys.UNKNOWN})
+    @ValueSource(ints = {Keys.E, Keys.X, Keys.P, Keys.ENTER, Keys.NUM_1, Keys.SHIFT_LEFT, Keys.UNKNOWN})
     @DisplayName("tecla sem comando não gera turno")
     void teclaSemComando(int tecla) {
         assertTrue(mapeador.comandoPara(tecla).isEmpty());
+    }
+
+    @Test
+    @DisplayName("a ajuda da tela cita a pausa e a fonte padrão desenha todas as letras")
+    void ajuda() {
+        String ajuda = mapeador.ajuda();
+
+        assertTrue(ajuda.contains("P: pausar"));
+        assertEquals("", GlifosFontePadrao.ausentes(ajuda));
     }
 
     @Test
