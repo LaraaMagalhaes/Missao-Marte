@@ -1,0 +1,5 @@
+rootProject.name = 'missao-marte'
+
+// core: regras do jogo e telas, sem saber em que plataforma rodam.
+// lwjgl3: só o lançador da janela desktop (backend LWJGL3 + OpenGL).
+include 'core', 'lwjgl3'

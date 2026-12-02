@@ -1,0 +1,692 @@
+package br.edu.unifor.missaomarte.gdx;
+
+import br.edu.unifor.missaomarte.application.Comando;
+import br.edu.unifor.missaomarte.application.EstadoPartida;
+import br.edu.unifor.missaomarte.application.EventoPartida;
+import br.edu.unifor.missaomarte.application.Partida;
+import br.edu.unifor.missaomarte.application.ResultadoTurno;
+import br.edu.unifor.missaomarte.application.ranking.RankingIndisponivelException;
+import br.edu.unifor.missaomarte.application.ranking.RegistroRanking;
+import br.edu.unifor.missaomarte.domain.Asteroide;
+import br.edu.unifor.missaomarte.domain.Dificuldade;
+import br.edu.unifor.missaomarte.domain.Inimigo;
+import br.edu.unifor.missaomarte.domain.Mapa;
+import br.edu.unifor.missaomarte.domain.Missao;
+import br.edu.unifor.missaomarte.domain.Nave;
+import br.edu.unifor.missaomarte.domain.Passageiro;
+import br.edu.unifor.missaomarte.domain.Posicao;
+import br.edu.unifor.missaomarte.gdx.Botao.Estilo;
+import br.edu.unifor.missaomarte.gdx.EfeitosVisuais.Efeito;
+import br.edu.unifor.missaomarte.gdx.EfeitosVisuais.Tom;
+import com.badlogic.gdx.Input.Buttons;
+import com.badlogic.gdx.Input.Keys;
+import com.badlogic.gdx.InputAdapter;
+import com.badlogic.gdx.InputProcessor;
+import com.badlogic.gdx.Screen;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.TextureRegion;
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer.ShapeType;
+import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Vector2;
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+/**
+ * Tela da partida. Não contém regra de jogo (GRASP Controller da interface): traduz tecla,
+ * botão ou clique em {@link Comando}, entrega à {@link Partida} e desenha o estado que ela expõe.
+ *
+ * <p>O jogo continua por turnos: o estado só muda em um comando. Tudo o que se move entre um
+ * turno e outro é aparência: a nave e os inimigos deslizam até a célula nova ({@link Deslocamento}),
+ * os passageiros têm animação "parado", o asteroide gira, a plataforma pulsa, e os eventos do turno
+ * viram efeitos ({@link EfeitosVisuais}) e sons ({@link SonsDaPartida}). Na pausa, nada disso anda.
+ *
+ * <p>Entrada: teclado (como na Fase 3), direcional e botões na tela, ou clique numa célula
+ * ({@link CliqueNaGrade}): na nave, embarca; em outra célula, dá um passo na direção dela.
+ */
+public class TelaPartida extends TelaBase {
+
+    static final int TECLA_PAUSA = Keys.P;
+
+    // Área da grade e do painel lateral, em unidades do mundo.
+    private static final float GRADE_X = 20f;
+    private static final float GRADE_Y = 40f;
+    private static final float GRADE_LADO = 520f;
+    private static final float PAINEL_X = 556f;
+    private static final float PAINEL_LARGURA = 234f;
+
+    private static final float DURACAO_PASSO_NAVE = 0.16f;
+    private static final float DURACAO_PASSO_INIMIGO = 0.22f;
+    private static final float TREMOR_MAXIMO = 7f;
+
+    // Tamanho de cada sprite em relação à célula (os PNGs têm margens transparentes diferentes).
+    private static final float ESCALA_NAVE = 1.25f;
+    private static final float ESCALA_ASTEROIDE = 1.55f;
+    private static final float ESCALA_INIMIGO = 1.0f;
+    private static final float ESCALA_PASSAGEIRO = 1.0f;
+
+    private static final Color CELULA = new Color(0.06f, 0.05f, 0.15f, 0.55f);
+    private static final Color CELULA_ALTERNADA = new Color(0.10f, 0.08f, 0.22f, 0.55f);
+    private static final Color LINHA_GRADE = new Color(0.45f, 0.65f, 1f, 0.16f);
+    private static final Color ESCURECER = new Color(0f, 0f, 0f, 0.55f);
+
+    private final Partida partida;
+    private final RelogioPausavel relogio;
+    private final GradeTela grade;
+    private final MapeadorTeclas mapeador = new MapeadorTeclas();
+    private final TextosEventos textosEventos = new TextosEventos();
+    private final EfeitosVisuais efeitos = new EfeitosVisuais();
+
+    private final Deslocamento desenhoNave;
+    private final Map<Inimigo, Deslocamento> desenhoInimigos = new IdentityHashMap<>();
+    private float rotacaoNave;
+    private float rotacaoAlvo;
+    /** Relógio das animações; para na pausa. */
+    private float tempoAnimado;
+
+    private List<String> mensagens = List.of("Decolagem! Resgate os passageiros e entregue-os na plataforma.");
+    private Optional<ResultadoVitoria> vitoria = Optional.empty();
+    private String avisoRanking = "";
+    private Optional<Posicao> celulaSobMouse = Optional.empty();
+
+    private final List<Botao> controles = new ArrayList<>();
+    private final List<Botao> botoesDaPausa = new ArrayList<>();
+    private final List<Botao> botoesDoFim = new ArrayList<>();
+    private Botao botaoSeta(String nome, float x, float y, Comando comando) {
+        Botao botao = new Botao(nome, x, y, 38f, 38f, Estilo.ICONE, () -> jogar(comando));
+        controles.add(botoes.adicionar(botao));
+        return botao;
+    }
+
+    /** @param relogio o mesmo relógio entregue à {@code partida}, para que a pausa congele a duração */
+    public TelaPartida(MissaoMarteJogo jogo, Partida partida, RelogioPausavel relogio) {
+        super(jogo);
+        this.partida = partida;
+        this.relogio = relogio;
+        this.grade = new GradeTela(partida.missao().mapa(), GRADE_X, GRADE_Y, GRADE_LADO, GRADE_LADO);
+
+        Posicao nave = partida.missao().nave().posicao();
+        desenhoNave = Deslocamento.parado(grade.centroX(nave.x()), grade.centroY(nave.y()));
+        for (Inimigo inimigo : partida.missao().inimigos()) {
+            desenhoInimigos.put(inimigo, Deslocamento.parado(
+                    grade.centroX(inimigo.posicao().x()), grade.centroY(inimigo.posicao().y())));
+        }
+        criarBotoes();
+    }
+
+    /** Monta a missão com a fábrica do jogo e abre a partida (usado pela nova missão e por "Jogar de novo"). */
+    static TelaPartida nova(MissaoMarteJogo jogo, String piloto, Dificuldade dificuldade, Mapa mapa) {
+        Missao missao = jogo.fabrica().criar(dificuldade, mapa);
+        // Cada partida tem o seu relógio pausável, compartilhado com a tela para a pausa.
+        RelogioPausavel relogio = new RelogioPausavel(jogo.relogio());
+        return new TelaPartida(jogo, new Partida(piloto, dificuldade, missao, relogio), relogio);
+    }
+
+    private void criarBotoes() {
+        botaoSeta("CIMA", 606f, 128f, Comando.CIMA);
+        botaoSeta("ESQUERDA", 564f, 86f, Comando.ESQUERDA);
+        botaoSeta("DIREITA", 648f, 86f, Comando.DIREITA);
+        botaoSeta("BAIXO", 606f, 44f, Comando.BAIXO);
+        controles.add(botoes.adicionar(new Botao("Embarcar", 698f, 128f, 84f, 38f, Estilo.PRINCIPAL,
+                () -> jogar(Comando.EMBARCAR))));
+        controles.add(botoes.adicionar(new Botao("Pausar", 698f, 86f, 84f, 38f, Estilo.SECUNDARIO, this::pausar)));
+        controles.add(botoes.adicionar(new Botao("Abortar", 698f, 44f, 84f, 38f, Estilo.PERIGO,
+                () -> jogar(Comando.ABORTAR))));
+
+        float centro = GRADE_X + GRADE_LADO / 2f;
+        botoesDaPausa.add(botoes.adicionar(new Botao("Continuar", centro - 150f, 238f, 140f, 44f, Estilo.PRINCIPAL,
+                relogio::retomar)));
+        botoesDaPausa.add(botoes.adicionar(new Botao("Abandonar", centro + 10f, 238f, 140f, 44f, Estilo.PERIGO,
+                this::abandonar)));
+
+        botoesDoFim.add(botoes.adicionar(new Botao("Jogar de novo", centro - 160f, 200f, 150f, 44f,
+                Estilo.SECUNDARIO, this::jogarDeNovo)));
+        botoesDoFim.add(botoes.adicionar(new Botao("Continuar", centro + 10f, 200f, 150f, 44f,
+                Estilo.PRINCIPAL, this::concluir)));
+        atualizarBotoes();
+    }
+
+    private void atualizarBotoes() {
+        boolean encerrada = partida.estado().encerrada();
+        boolean pausada = relogio.pausado() && !encerrada;
+        controles.forEach(botao -> botao.habilitado(!encerrada && !pausada));
+        botoesDaPausa.forEach(botao -> botao.habilitado(pausada));
+        botoesDoFim.forEach(botao -> botao.habilitado(encerrada));
+        botoesDoFim.get(1).rotulo(vitoria.isPresent() ? "Ver ranking" : "Menu");
+    }
+
+    // ------------------------------------------------------------------ entrada
+
+    @Override
+    protected InputProcessor criarEntrada() {
+        return new InputAdapter() {
+            @Override
+            public boolean keyDown(int tecla) {
+                if (partida.estado().encerrada()) {
+                    return teclaNoFim(tecla);
+                }
+                if (relogio.pausado()) {
+                    return teclaNaPausa(tecla);
+                }
+                if (tecla == TECLA_PAUSA) {
+                    pausar();
+                    return true;
+                }
+                Optional<Comando> comando = mapeador.comandoPara(tecla);
+                comando.ifPresent(TelaPartida.this::jogar);
+                return comando.isPresent(); // tecla sem comando: nenhum turno, nenhum ponto gasto
+            }
+
+            @Override
+            public boolean mouseMoved(int telaX, int telaY) {
+                Vector2 mundo = recursos.paraMundo(telaX, telaY);
+                celulaSobMouse = jogando() ? grade.posicaoEm(mundo.x, mundo.y) : Optional.empty();
+                mudarCursor(celulaSobMouse.isPresent());
+                return celulaSobMouse.isPresent();
+            }
+
+            @Override
+            public boolean touchDown(int telaX, int telaY, int ponteiro, int botao) {
+                if (botao != Buttons.LEFT || !jogando()) {
+                    return false;
+                }
+                Vector2 mundo = recursos.paraMundo(telaX, telaY);
+                Optional<Posicao> clicada = grade.posicaoEm(mundo.x, mundo.y);
+                clicada.ifPresent(celula ->
+                        jogar(CliqueNaGrade.comandoPara(partida.missao().nave().posicao(), celula)));
+                return clicada.isPresent();
+            }
+        };
+    }
+
+    private boolean jogando() {
+        return !partida.estado().encerrada() && !relogio.pausado();
+    }
+
+    private boolean teclaNaPausa(int tecla) {
+        switch (tecla) {
+            case TECLA_PAUSA:
+            case Keys.ENTER:
+            case Keys.NUMPAD_ENTER:
+            case Keys.SPACE:
+                relogio.retomar();
+                return true;
+            case Keys.Q:
+            case Keys.ESCAPE:
+                abandonar();
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private boolean teclaNoFim(int tecla) {
+        if (tecla == Keys.ENTER || tecla == Keys.NUMPAD_ENTER || tecla == Keys.SPACE) {
+            concluir();
+            return true;
+        }
+        if (tecla == Keys.R) {
+            jogarDeNovo();
+            return true;
+        }
+        return false;
+    }
+
+    /** Janela minimizada ou app em segundo plano: pausa a partida em andamento. */
+    @Override
+    public void pause() {
+        super.pause();
+        if (!partida.estado().encerrada()) {
+            relogio.pausar();
+        }
+    }
+
+    private void pausar() {
+        relogio.pausar();
+        celulaSobMouse = Optional.empty();
+    }
+
+    private void abandonar() {
+        partida.executar(Comando.ABORTAR);
+        jogo.irPara(new TelaMenu(jogo));
+    }
+
+    private void concluir() {
+        jogo.irPara(vitoria.<Screen>map(resultado -> new TelaRanking(jogo, resultado))
+                .orElseGet(() -> new TelaMenu(jogo)));
+    }
+
+    private void jogarDeNovo() {
+        jogo.irPara(nova(jogo, partida.piloto(), partida.dificuldade(), partida.missao().mapa()));
+    }
+
+    // ------------------------------------------------------------------ turno
+
+    /** Um comando = um turno. Depois da regra, só aparência: animações, efeitos e som. */
+    private void jogar(Comando comando) {
+        if (!jogando()) {
+            return;
+        }
+        ResultadoTurno resultado = partida.executar(comando);
+        if (resultado.estado() == EstadoPartida.ABORTADA) {
+            jogo.irPara(new TelaMenu(jogo));
+            return;
+        }
+        comando.direcao().ifPresent(direcao -> rotacaoAlvo = VisualDaNave.rotacao(direcao));
+        animarMovimentos();
+        reagirAosEventos(resultado);
+        SonsDaPartida.paraTurno(resultado).ifPresent(assets::tocar);
+
+        mensagens = resultado.eventos().stream().map(textosEventos::texto).collect(Collectors.toList());
+        if (resultado.estado() == EstadoPartida.VITORIA) {
+            registrarVitoria();
+        }
+        celulaSobMouse = Optional.empty();
+    }
+
+    private void animarMovimentos() {
+        Posicao nave = partida.missao().nave().posicao();
+        desenhoNave.irPara(grade.centroX(nave.x()), grade.centroY(nave.y()), DURACAO_PASSO_NAVE);
+        desenhoInimigos.forEach((inimigo, desenho) -> desenho.irPara(
+                grade.centroX(inimigo.posicao().x()), grade.centroY(inimigo.posicao().y()), DURACAO_PASSO_INIMIGO));
+    }
+
+    private void reagirAosEventos(ResultadoTurno resultado) {
+        Posicao nave = partida.missao().nave().posicao();
+        float naveX = grade.centroX(nave.x());
+        float naveY = grade.centroY(nave.y());
+        Posicao base = partida.missao().plataforma().posicao();
+        float baseX = grade.centroX(base.x());
+        float baseY = grade.centroY(base.y());
+        for (EventoPartida evento : resultado.eventos()) {
+            switch (evento.tipo()) {
+                case PASSAGEIRO_EMBARCADO -> {
+                    efeitos.texto(naveX, naveY, "+" + evento.valor(), Tom.POSITIVO);
+                    efeitos.onda(naveX, naveY, Tom.POSITIVO);
+                }
+                case PASSAGEIROS_ENTREGUES -> {
+                    efeitos.onda(baseX, baseY, Tom.POSITIVO);
+                    efeitos.faiscas(baseX, baseY, Tom.POSITIVO);
+                    efeitos.texto(baseX, baseY, evento.valor() + " entregue(s)", Tom.POSITIVO);
+                }
+                case COLISAO -> {
+                    efeitos.impacto();
+                    efeitos.faiscas(naveX, naveY, Tom.NEGATIVO);
+                    efeitos.texto(naveX, naveY, "-" + Partida.PENALIDADE_COLISAO, Tom.NEGATIVO);
+                }
+                case NAVE_DESTRUIDA -> {
+                    efeitos.impacto();
+                    efeitos.faiscas(naveX, naveY, Tom.NEGATIVO);
+                    efeitos.onda(naveX, naveY, Tom.NEGATIVO);
+                }
+                case MISSAO_CUMPRIDA -> {
+                    efeitos.faiscas(baseX, baseY, Tom.NEUTRO);
+                    efeitos.onda(baseX, baseY, Tom.NEUTRO);
+                }
+                case SEM_PASSAGEIRO_NA_POSICAO, NAVE_CHEIA -> efeitos.texto(naveX, naveY, "!", Tom.NEUTRO);
+                case PONTUACAO_ESGOTADA, RETORNE_A_PLATAFORMA, MISSAO_ABORTADA -> {
+                    // só a mensagem no painel
+                }
+            }
+        }
+    }
+
+    // Chamado uma única vez: depois da vitória a partida está encerrada e não aceita mais turnos.
+    private void registrarVitoria() {
+        Optional<RegistroRanking> recordeAnterior = Optional.empty();
+        boolean entrou = false;
+        try {
+            recordeAnterior = jogo.ranking().recorde();
+            entrou = jogo.ranking().registrar(partida.resumo());
+        } catch (RankingIndisponivelException e) {
+            avisoRanking = "Não foi possível salvar o ranking: " + e.getMessage();
+        }
+        vitoria = Optional.of(new ResultadoVitoria(partida.resumo(), entrou, recordeAnterior));
+    }
+
+    // ------------------------------------------------------------------ desenho
+
+    @Override
+    protected void desenhar(float delta) {
+        boolean animando = !relogio.pausado() || partida.estado().encerrada();
+        if (animando) {
+            tempoAnimado += delta;
+            desenhoNave.avancar(delta);
+            desenhoInimigos.values().forEach(desenho -> desenho.avancar(delta));
+            efeitos.atualizar(delta);
+            float diferenca = ((rotacaoAlvo - rotacaoNave + 540f) % 360f) - 180f;
+            rotacaoNave += diferenca * Math.min(1f, delta * 16f);
+        }
+        atualizarBotoes();
+
+        painel(GRADE_X - 8f, GRADE_Y - 8f, GRADE_LADO + 16f, GRADE_LADO + 16f);
+        float tremor = efeitos.intensidadeTremor() * TREMOR_MAXIMO;
+        recursos.deslocarCamera(MathUtils.random(-tremor, tremor), MathUtils.random(-tremor, tremor));
+        desenharMapa();
+        recursos.deslocarCamera(0f, 0f);
+
+        desenharPainel();
+        if (partida.estado().encerrada()) {
+            desenharFimDePartida();
+        } else if (relogio.pausado()) {
+            desenharPausa();
+        }
+    }
+
+    private void desenharMapa() {
+        Missao missao = partida.missao();
+        Mapa mapa = missao.mapa();
+        float celula = grade.celula();
+
+        formas(ShapeType.Filled, formas -> {
+            for (int y = mapa.minimo(); y <= mapa.maximo(); y++) {
+                for (int x = mapa.minimo(); x <= mapa.maximo(); x++) {
+                    formas.setColor(((x + y) & 1) == 0 ? CELULA : CELULA_ALTERNADA);
+                    formas.rect(grade.cantoX(x), grade.cantoY(y), celula, celula);
+                }
+            }
+            desenharPlataforma(formas, missao);
+            formas.setColor(0f, 0f, 0f, 0.35f);
+            for (Passageiro passageiro : missao.passageirosNaSuperficie()) {
+                float cx = grade.centroX(passageiro.posicao().x());
+                float cy = grade.centroY(passageiro.posicao().y());
+                formas.ellipse(cx - celula * 0.28f, cy - celula * 0.5f, celula * 0.56f, celula * 0.16f);
+            }
+            if (efeitos.naveVisivel()) {
+                desenharPropulsor(formas, celula);
+            }
+        });
+        formas(ShapeType.Line, formas -> {
+            formas.setColor(LINHA_GRADE);
+            for (int i = 0; i <= mapa.lado(); i++) {
+                float d = i * celula;
+                formas.line(grade.origemX() + d, grade.origemY(), grade.origemX() + d, grade.origemY() + grade.lado());
+                formas.line(grade.origemX(), grade.origemY() + d, grade.origemX() + grade.lado(), grade.origemY() + d);
+            }
+            celulaSobMouse.ifPresent(posicao -> {
+                formas.setColor(CIANO);
+                formas.rect(grade.cantoX(posicao.x()) + 1f, grade.cantoY(posicao.y()) + 1f, celula - 2f, celula - 2f);
+            });
+            desenharOndas(formas);
+        });
+
+        SpriteBatch batch = recursos.batch();
+        batch.begin();
+        int indice = 0;
+        for (Asteroide asteroide : missao.asteroides()) {
+            float giro = tempoAnimado * 18f + indice++ * 67f;
+            sprite(batch, assets.asteroide(), grade.centroX(asteroide.posicao().x()),
+                    grade.centroY(asteroide.posicao().y()), celula * ESCALA_ASTEROIDE, giro);
+        }
+        indice = 0;
+        for (Passageiro passageiro : missao.passageirosNaSuperficie()) {
+            TextureRegion quadro = assets.passageiro(passageiro.tipo(), tempoAnimado + indice++ * 0.37f);
+            sprite(batch, quadro, grade.centroX(passageiro.posicao().x()),
+                    grade.centroY(passageiro.posicao().y()), celula * ESCALA_PASSAGEIRO, 0f);
+        }
+        indice = 0;
+        for (Map.Entry<Inimigo, Deslocamento> inimigo : desenhoInimigos.entrySet()) {
+            float flutuar = MathUtils.sin(tempoAnimado * 3f + indice++) * celula * 0.05f;
+            sprite(batch, assets.inimigo(), inimigo.getValue().x(), inimigo.getValue().y() + flutuar,
+                    celula * ESCALA_INIMIGO, MathUtils.sin(tempoAnimado * 2f + indice) * 6f);
+        }
+        if (efeitos.naveVisivel()) {
+            Nave nave = missao.nave();
+            sprite(batch, assets.nave(VisualDaNave.estagio(nave.vidas())), desenhoNave.x(), desenhoNave.y(),
+                    celula * ESCALA_NAVE, rotacaoNave);
+        }
+        batch.end();
+
+        formas(ShapeType.Filled, this::desenharFaiscas);
+        textos(() -> {
+            int entregues = missao.passageirosEntregues().size();
+            if (entregues > 0) {
+                Posicao base = missao.plataforma().posicao();
+                textoCentralizado(entregues + "/" + missao.totalPassageiros(), grade.centroX(base.x()),
+                        grade.cantoY(base.y()) + Math.max(14f, celula * 0.28f), Math.min(1f, celula / 40f), SUCESSO);
+            }
+            for (Efeito efeito : efeitos.ativos()) {
+                if (efeito.tipo() == EfeitosVisuais.Tipo.TEXTO_SUBINDO) {
+                    Color cor = new Color(corDoTom(efeito.tom()));
+                    cor.a = efeito.opacidade();
+                    float subida = efeito.progresso() * 36f;
+                    float inicio = grade.celula() * 0.55f + 14f;
+                    tituloCentralizado(efeito.texto(), efeito.x(), efeito.y() + inicio + subida, 1.25f, cor);
+                }
+            }
+        });
+    }
+
+    /** Desenha a região centrada em (cx, cy), cabendo num quadrado de lado {@code tamanho}, sem distorcer. */
+    private static void sprite(SpriteBatch batch, TextureRegion regiao, float cx, float cy, float tamanho, float rotacao) {
+        float proporcao = (float) regiao.getRegionWidth() / regiao.getRegionHeight();
+        float largura = proporcao >= 1f ? tamanho : tamanho * proporcao;
+        float altura = proporcao >= 1f ? tamanho / proporcao : tamanho;
+        batch.draw(regiao, cx - largura / 2f, cy - altura / 2f, largura / 2f, altura / 2f,
+                largura, altura, 1f, 1f, rotacao);
+    }
+
+    /** Plataforma de pouso desenhada por código (não há sprite): disco, marca "H" e luzes que piscam. */
+    private void desenharPlataforma(ShapeRenderer formas, Missao missao) {
+        Posicao base = missao.plataforma().posicao();
+        float cx = grade.centroX(base.x());
+        float cy = grade.centroY(base.y());
+        float r = grade.celula() * 0.44f;
+        formas.setColor(0.30f, 0.32f, 0.42f, 0.95f);
+        formas.circle(cx, cy, r, 28);
+        formas.setColor(0.13f, 0.14f, 0.22f, 1f);
+        formas.circle(cx, cy, r * 0.78f, 28);
+        formas.setColor(DESTAQUE);
+        float h = r * 0.9f;
+        float barra = Math.max(1.5f, r * 0.14f);
+        formas.rect(cx - h * 0.38f, cy - h / 2f, barra, h);
+        formas.rect(cx + h * 0.38f - barra, cy - h / 2f, barra, h);
+        formas.rect(cx - h * 0.38f, cy - barra / 2f, h * 0.76f, barra);
+        for (int i = 0; i < 4; i++) {
+            boolean acesa = ((int) (tempoAnimado * 2.5f) + i) % 2 == 0;
+            formas.setColor(acesa ? SUCESSO : new Color(0.15f, 0.35f, 0.2f, 1f));
+            float angulo = 45f + i * 90f;
+            formas.circle(cx + MathUtils.cosDeg(angulo) * r * 0.9f, cy + MathUtils.sinDeg(angulo) * r * 0.9f,
+                    Math.max(1.5f, r * 0.1f), 10);
+        }
+    }
+
+    /** Chama do motor, atrás da nave; maior enquanto ela está andando. */
+    private void desenharPropulsor(ShapeRenderer formas, float celula) {
+        float tamanho = celula * ESCALA_NAVE;
+        float tremula = 0.8f + 0.2f * MathUtils.sin(tempoAnimado * 38f);
+        float comprimento = tamanho * (desenhoNave.concluido() ? 0.16f : 0.34f) * tremula;
+        float trasX = MathUtils.sinDeg(rotacaoNave);
+        float trasY = -MathUtils.cosDeg(rotacaoNave);
+        float baseX = desenhoNave.x() + trasX * tamanho * 0.2f;
+        float baseY = desenhoNave.y() + trasY * tamanho * 0.2f;
+        float largura = tamanho * 0.09f;
+        float ladoX = -trasY * largura;
+        float ladoY = trasX * largura;
+        formas.setColor(1f, 0.45f, 0.1f, 0.85f);
+        formas.triangle(baseX + ladoX, baseY + ladoY, baseX - ladoX, baseY - ladoY,
+                baseX + trasX * comprimento, baseY + trasY * comprimento);
+        formas.setColor(1f, 0.9f, 0.45f, 0.95f);
+        formas.triangle(baseX + ladoX * 0.5f, baseY + ladoY * 0.5f, baseX - ladoX * 0.5f, baseY - ladoY * 0.5f,
+                baseX + trasX * comprimento * 0.6f, baseY + trasY * comprimento * 0.6f);
+    }
+
+    private void desenharOndas(ShapeRenderer formas) {
+        for (Efeito efeito : efeitos.ativos()) {
+            if (efeito.tipo() == EfeitosVisuais.Tipo.ONDA) {
+                Color cor = new Color(corDoTom(efeito.tom()));
+                cor.a = efeito.opacidade();
+                formas.setColor(cor);
+                float raio = grade.celula() * (0.3f + 0.9f * efeito.progresso());
+                formas.circle(efeito.x(), efeito.y(), raio, 32);
+                formas.circle(efeito.x(), efeito.y(), raio * 0.92f, 32);
+            }
+        }
+    }
+
+    private void desenharFaiscas(ShapeRenderer formas) {
+        for (Efeito efeito : efeitos.ativos()) {
+            if (efeito.tipo() == EfeitosVisuais.Tipo.FAISCAS) {
+                Color cor = new Color(corDoTom(efeito.tom()));
+                cor.a = efeito.opacidade();
+                formas.setColor(cor);
+                float distancia = grade.celula() * (0.15f + 0.85f * efeito.progresso());
+                for (int i = 0; i < 10; i++) {
+                    float angulo = i * 36f + efeito.x() % 30f;
+                    formas.circle(efeito.x() + MathUtils.cosDeg(angulo) * distancia,
+                            efeito.y() + MathUtils.sinDeg(angulo) * distancia,
+                            Math.max(1.5f, grade.celula() * 0.06f * efeito.opacidade()), 8);
+                }
+            }
+        }
+    }
+
+    private static Color corDoTom(Tom tom) {
+        return switch (tom) {
+            case POSITIVO -> SUCESSO;
+            case NEGATIVO -> ALERTA;
+            case NEUTRO -> DESTAQUE;
+        };
+    }
+
+    // ------------------------------------------------------------------ painel lateral
+
+    private void desenharPainel() {
+        Missao missao = partida.missao();
+        Nave nave = missao.nave();
+        painel(PAINEL_X, 32f, PAINEL_LARGURA, 536f);
+        float x = PAINEL_X + 14f;
+
+        // Espaços dos passageiros a bordo: um quadro por lugar na nave.
+        float slot = 34f;
+        float slotsY = 354f;
+        formas(ShapeType.Filled, formas -> {
+            for (int i = 0; i < nave.capacidade(); i++) {
+                formas.setColor(i < nave.quantidadeABordo() ? new Color(0.25f, 0.30f, 0.55f, 0.9f)
+                        : new Color(0.10f, 0.10f, 0.22f, 0.9f));
+                Pincel.arredondado(formas, x + i * (slot + 6f), slotsY, slot, slot, 6f);
+            }
+            float progresso = (float) missao.passageirosEntregues().size() / missao.totalPassageiros();
+            formas.setColor(0.10f, 0.10f, 0.22f, 0.9f);
+            Pincel.arredondado(formas, x, 300f, PAINEL_LARGURA - 28f, 10f, 5f);
+            formas.setColor(SUCESSO);
+            if (progresso > 0f) {
+                Pincel.arredondado(formas, x, 300f, (PAINEL_LARGURA - 28f) * progresso, 10f, 5f);
+            }
+        });
+
+        SpriteBatch batch = recursos.batch();
+        batch.begin();
+        TextureRegion barra = assets.barraDeVida(nave.vidas());
+        batch.draw(barra, x, 414f, 20f, 70f);
+        List<Passageiro> aBordo = nave.passageirosABordo();
+        for (int i = 0; i < aBordo.size(); i++) {
+            TextureRegion quadro = assets.passageiro(aBordo.get(i).tipo(), tempoAnimado + i * 0.3f);
+            sprite(batch, quadro, x + i * (slot + 6f) + slot / 2f, slotsY + slot / 2f, slot - 4f, 0f);
+        }
+        batch.end();
+
+        textos(() -> {
+            textoComSombra("MISSÃO MARTE", x, 556f, 1.3f, DESTAQUE);
+            texto(partida.piloto(), x, 526f, 1f, TEXTO);
+            texto(partida.dificuldade().rotulo() + "  |  mapa " + missao.mapa().lado() + " x " + missao.mapa().lado(),
+                    x, 508f, 0.9f, TEXTO_SECUNDARIO);
+
+            texto("Vidas", x + 32f, 480f, 0.85f, TEXTO_SECUNDARIO);
+            textoComSombra(nave.vidas() + " / " + Nave.VIDAS_INICIAIS, x + 32f, 462f, 1.4f, ALERTA);
+            texto("Pontos", x + 120f, 480f, 0.85f, TEXTO_SECUNDARIO);
+            boolean pouco = AlertasDaPartida.combustivelBaixo(partida.estado(), partida.pontuacao());
+            float pulso = 0.6f + 0.4f * Math.abs(MathUtils.sin(tempo * 5f));
+            Color corPontos = pouco ? new Color(ALERTA.r, ALERTA.g, ALERTA.b, pulso) : DESTAQUE;
+            textoComSombra(String.valueOf(partida.pontuacao()), x + 120f, 464f, 2f, corPontos);
+            if (pouco) {
+                // Cada movimento gasta 1 ponto e cada colisão, 5: zerar perde a missão mesmo com vidas.
+                texto("Combustível baixo!", x + 32f, 430f, 0.9f, corPontos);
+            } else {
+                texto("Movimentos " + partida.movimentos() + "   Tempo " + partida.duracaoSegundos() + " s",
+                        x + 32f, 430f, 0.85f, TEXTO_SECUNDARIO);
+            }
+
+            texto("A bordo: " + nave.quantidadeABordo() + " de " + nave.capacidade(), x, 404f, 0.9f, TEXTO);
+            texto("Entregues: " + missao.passageirosEntregues().size() + " de " + missao.totalPassageiros()
+                    + "    Na superfície: " + missao.passageirosNaSuperficie().size(), x, 332f, 0.85f, TEXTO);
+
+            float y = 282f;
+            texto("ÚLTIMO TURNO", x, y, 0.8f, TEXTO_SECUNDARIO);
+            y -= 18f;
+            for (String mensagem : mensagens) {
+                y -= textoQuebrado(mensagem, x, y, PAINEL_LARGURA - 28f, 0.85f, DESTAQUE) + 6f;
+            }
+            if (!avisoRanking.isEmpty()) {
+                textoQuebrado(avisoRanking, x, y, PAINEL_LARGURA - 28f, 0.85f, ALERTA);
+            }
+            textoCentralizado("Teclado: W A S D ou setas, C embarca, P pausa   |   Mouse: clique numa célula para "
+                    + "andar, na nave para embarcar", 400f, 22f, 0.78f, TEXTO_SECUNDARIO);
+        });
+    }
+
+    @Override
+    protected void desenharIcone(Botao botao, ShapeRenderer formas) {
+        float angulo = switch (botao.rotulo()) {
+            case "CIMA" -> 90f;
+            case "ESQUERDA" -> 180f;
+            case "BAIXO" -> 270f;
+            default -> 0f;
+        };
+        Pincel.seta(formas, botao.centroX(), botao.centroY(), 20f, angulo);
+    }
+
+    // ------------------------------------------------------------------ pausa e fim
+
+    private void escurecerMapa() {
+        formas(ShapeType.Filled, formas -> {
+            formas.setColor(ESCURECER);
+            formas.rect(GRADE_X - 8f, GRADE_Y - 8f, GRADE_LADO + 16f, GRADE_LADO + 16f);
+        });
+    }
+
+    private void desenharPausa() {
+        escurecerMapa();
+        float largura = 360f;
+        float x = GRADE_X + (GRADE_LADO - largura) / 2f;
+        painel(x, 222f, largura, 170f);
+        float centro = x + largura / 2f;
+        textos(() -> {
+            tituloCentralizado("PAUSADO", centro, 375f, 2.2f, DESTAQUE);
+            textoCentralizado("O tempo da missão está parado.", centro, 326f, 1f, TEXTO);
+            textoCentralizado("P ou Enter continua   |   Esc abandona", centro, 304f, 0.85f, TEXTO_SECUNDARIO);
+        });
+    }
+
+    private void desenharFimDePartida() {
+        escurecerMapa();
+        boolean venceu = partida.estado() == EstadoPartida.VITORIA;
+        float largura = 400f;
+        float x = GRADE_X + (GRADE_LADO - largura) / 2f;
+        painel(x, 184f, largura, 250f);
+        float centro = x + largura / 2f;
+
+        SpriteBatch batch = recursos.batch();
+        batch.begin();
+        TextureRegion nave = assets.nave(VisualDaNave.estagio(partida.missao().nave().vidas()));
+        float flutuar = MathUtils.sin(tempo * 2f) * 4f;
+        sprite(batch, nave, centro, 392f + flutuar, 64f, venceu ? 0f : 160f);
+        batch.end();
+
+        textos(() -> {
+            tituloCentralizado(venceu ? "MISSÃO CUMPRIDA!" : "GAME OVER", centro, 350f, 2f, venceu ? SUCESSO : ALERTA);
+            AlertasDaPartida.motivoDoFim(partida.estado(), partida.missao().nave().vidas(), partida.pontuacao())
+                    .ifPresent(motivo -> textoCentralizado(motivo, centro, 314f, 1f, venceu ? SUCESSO : ALERTA));
+            textoCentralizado("Pontuação final: " + partida.pontuacao() + "   |   Entregues: "
+                    + partida.missao().passageirosEntregues().size() + " de " + partida.missao().totalPassageiros(),
+                    centro, 294f, 0.95f, TEXTO);
+            textoCentralizado(venceu ? "Enter: ver o ranking   |   R: jogar de novo"
+                    : "Enter: voltar ao menu   |   R: jogar de novo", centro, 270f, 0.85f, TEXTO_SECUNDARIO);
+        });
+    }
+}
