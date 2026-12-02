@@ -52,6 +52,14 @@ public final class ChamadaAoServidor<T> {
         };
     }
 
+    /** Volta a ociosa e descarta qualquer resposta ainda a caminho (o jogador mudou de ideia). */
+    public void limpar() {
+        tentativa++;
+        estado = Estado.OCIOSA;
+        valor = null;
+        falha = null;
+    }
+
     public Estado estado() {
         return estado;
     }

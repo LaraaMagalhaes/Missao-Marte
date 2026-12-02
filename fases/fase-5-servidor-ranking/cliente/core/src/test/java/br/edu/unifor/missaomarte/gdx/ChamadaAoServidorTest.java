@@ -55,5 +55,11 @@ class ChamadaAoServidorTest {
         segunda.sucesso("ok");
         assertEquals(Optional.of("ok"), chamada.valor());
         assertEquals(Optional.empty(), chamada.falha());
+
+        RespostaServidor<String> terceira = chamada.iniciar();
+        chamada.limpar();
+        terceira.sucesso("tarde demais");
+        assertEquals(Estado.OCIOSA, chamada.estado());
+        assertEquals(Optional.empty(), chamada.valor());
     }
 }

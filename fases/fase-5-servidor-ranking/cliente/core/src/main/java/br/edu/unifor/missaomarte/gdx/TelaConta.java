@@ -132,6 +132,7 @@ public class TelaConta extends TelaBase {
             return;
         }
         formulario.modo(modo);
+        chamada.limpar();
         aviso = "";
     }
 
@@ -175,7 +176,7 @@ public class TelaConta extends TelaBase {
         confirmar.rotulo(chamada.podeTentarDeNovo() ? "Tentar de novo" : formulario.modo().rotulo());
         boolean cursorVisivel = ((int) (tempo * 2f)) % 2 == 0;
 
-        painel(CAMPO_X - 40f, 150f, CAMPO_LARGURA + 80f, 370f);
+        painel(CAMPO_X - 40f, 150f, CAMPO_LARGURA + 80f, 360f);
         formas(ShapeType.Filled, formas -> {
             formas.setColor(0.02f, 0.02f, 0.08f, 0.9f);
             Pincel.arredondado(formas, CAMPO_X, Y_NOME, CAMPO_LARGURA, CAMPO_ALTURA, 8f);
