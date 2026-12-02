@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.Disposable;
 import com.badlogic.gdx.utils.viewport.FitViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
@@ -53,6 +54,14 @@ public final class RecursosGraficos implements Disposable {
         viewport.apply();
         batch.setProjectionMatrix(camera.combined);
         formas.setProjectionMatrix(camera.combined);
+    }
+
+    /**
+     * Converte uma posição da janela (mouse ou toque, em pixels, com y para baixo) para as
+     * unidades do mundo (800 x 600, y para cima), descontando a escala e as faixas do FitViewport.
+     */
+    public Vector2 paraMundo(int telaX, int telaY) {
+        return viewport.unproject(new Vector2(telaX, telaY));
     }
 
     public SpriteBatch batch() {
