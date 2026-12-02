@@ -57,6 +57,17 @@ public final class RecursosGraficos implements Disposable {
     }
 
     /**
+     * Desloca a câmera (tremor da tela num impacto) e reaplica a projeção ao batch e às formas.
+     * Chamar com (0, 0) para voltar ao normal.
+     */
+    public void deslocarCamera(float dx, float dy) {
+        camera.position.set(LARGURA / 2f + dx, ALTURA / 2f + dy, 0f);
+        camera.update();
+        batch.setProjectionMatrix(camera.combined);
+        formas.setProjectionMatrix(camera.combined);
+    }
+
+    /**
      * Converte uma posição da janela (mouse ou toque, em pixels, com y para baixo) para as
      * unidades do mundo (800 x 600, y para cima), descontando a escala e as faixas do FitViewport.
      */
