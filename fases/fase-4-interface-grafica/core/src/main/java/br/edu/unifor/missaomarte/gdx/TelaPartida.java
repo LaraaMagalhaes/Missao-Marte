@@ -600,9 +600,17 @@ public class TelaPartida extends TelaBase {
             texto("Vidas", x + 32f, 480f, 0.85f, TEXTO_SECUNDARIO);
             textoComSombra(nave.vidas() + " / " + Nave.VIDAS_INICIAIS, x + 32f, 462f, 1.4f, ALERTA);
             texto("Pontos", x + 120f, 480f, 0.85f, TEXTO_SECUNDARIO);
-            textoComSombra(String.valueOf(partida.pontuacao()), x + 120f, 464f, 2f, DESTAQUE);
-            texto("Movimentos " + partida.movimentos() + "   Tempo " + partida.duracaoSegundos() + " s",
-                    x + 32f, 430f, 0.85f, TEXTO_SECUNDARIO);
+            boolean pouco = AlertasDaPartida.combustivelBaixo(partida.estado(), partida.pontuacao());
+            float pulso = 0.6f + 0.4f * Math.abs(MathUtils.sin(tempo * 5f));
+            Color corPontos = pouco ? new Color(ALERTA.r, ALERTA.g, ALERTA.b, pulso) : DESTAQUE;
+            textoComSombra(String.valueOf(partida.pontuacao()), x + 120f, 464f, 2f, corPontos);
+            if (pouco) {
+                // Cada movimento gasta 1 ponto e cada colisão, 5: zerar perde a missão mesmo com vidas.
+                texto("Combustível baixo!", x + 32f, 430f, 0.9f, corPontos);
+            } else {
+                texto("Movimentos " + partida.movimentos() + "   Tempo " + partida.duracaoSegundos() + " s",
+                        x + 32f, 430f, 0.85f, TEXTO_SECUNDARIO);
+            }
 
             texto("A bordo: " + nave.quantidadeABordo() + " de " + nave.capacidade(), x, 404f, 0.9f, TEXTO);
             texto("Entregues: " + missao.passageirosEntregues().size() + " de " + missao.totalPassageiros()
@@ -667,16 +675,18 @@ public class TelaPartida extends TelaBase {
         batch.begin();
         TextureRegion nave = assets.nave(VisualDaNave.estagio(partida.missao().nave().vidas()));
         float flutuar = MathUtils.sin(tempo * 2f) * 4f;
-        sprite(batch, nave, centro, 386f + flutuar, 70f, venceu ? 0f : 160f);
+        sprite(batch, nave, centro, 392f + flutuar, 64f, venceu ? 0f : 160f);
         batch.end();
 
         textos(() -> {
-            tituloCentralizado(venceu ? "MISSÃO CUMPRIDA!" : "GAME OVER", centro, 342f, 2f, venceu ? SUCESSO : ALERTA);
+            tituloCentralizado(venceu ? "MISSÃO CUMPRIDA!" : "GAME OVER", centro, 350f, 2f, venceu ? SUCESSO : ALERTA);
+            AlertasDaPartida.motivoDoFim(partida.estado(), partida.missao().nave().vidas(), partida.pontuacao())
+                    .ifPresent(motivo -> textoCentralizado(motivo, centro, 314f, 1f, venceu ? SUCESSO : ALERTA));
             textoCentralizado("Pontuação final: " + partida.pontuacao() + "   |   Entregues: "
                     + partida.missao().passageirosEntregues().size() + " de " + partida.missao().totalPassageiros(),
-                    centro, 300f, 1f, TEXTO);
+                    centro, 294f, 0.95f, TEXTO);
             textoCentralizado(venceu ? "Enter: ver o ranking   |   R: jogar de novo"
-                    : "Enter: voltar ao menu   |   R: jogar de novo", centro, 274f, 0.85f, TEXTO_SECUNDARIO);
+                    : "Enter: voltar ao menu   |   R: jogar de novo", centro, 270f, 0.85f, TEXTO_SECUNDARIO);
         });
     }
 }
