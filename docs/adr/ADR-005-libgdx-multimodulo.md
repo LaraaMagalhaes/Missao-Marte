@@ -21,7 +21,8 @@ A Fase 3 troca a interface de texto por uma janela gráfica com libGDX. As próx
 ## Consequências
 
 - O console continua existindo só na Fase 2. A Fase 3 é a primeira só gráfica.
-- 63 testes vieram da Fase 2 sem alteração (exceto o `ArquiteturaTest`, ampliado) e 47 novos cobrem o pacote `gdx`.
+- Os testes de `domain`, `application` e `infrastructure` vêm da Fase 2 sem alteração (o `ArquiteturaTest` foi ampliado); o pacote `gdx` tem testes próprios para cada classe pura. Depois da revisão de 02/12: 137 testes, 63 deles do `gdx`.
+- Evoluções de interface sem mudança de regra: menu por setas e mouse (`MenuPrincipal`), tela "Como jogar" gerada das regras (`GuiaDoJogo`) e pausa com `P` ou ao minimizar (`RelogioPausavel`, um `Clock` que a `Partida` já sabia receber).
 - As telas em si (desenho e navegação) não têm teste automatizado, porque dependem de OpenGL. São validadas pelo roteiro manual do tutorial da fase.
 - Trocar quadrados por sprites na Fase 4 muda `AparenciaElemento` e a `TelaPartida`, não as regras.
 - O tamanho do mapa na janela vai até raio 10 (21 x 21), limite de legibilidade da interface, não da regra.

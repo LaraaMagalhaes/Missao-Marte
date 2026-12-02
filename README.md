@@ -8,10 +8,10 @@ Cada fase fica na própria pasta e nunca é alterada depois de concluída: a fas
 
 | Fase | Pasta | Conteúdo | Situação |
 | --- | --- | --- | --- |
-| 0 — Console original | [`fases/fase-0-console`](fases/fase-0-console) | Referência à versão-base e registro do comportamento | Documentada |
-| 1 — Refatoração | [`fases/fase-1-refatoracao`](fases/fase-1-refatoracao) | Camadas `domain`, `application`, `console`, `infrastructure`; build com `javac` | Pronta para revisão |
-| 2 — Gradle | [`fases/fase-2-gradle`](fases/fase-2-gradle) | Mesmo código da Fase 1 com Gradle Wrapper 8.7, 76 testes JUnit 5 e [tutorial da migração](fases/fase-2-gradle/docs/tutorial.md) | Pronta para revisão |
-| 3 — libGDX | [`fases/fase-3-libgdx`](fases/fase-3-libgdx) | Janela libGDX com módulos `core` e `lwjgl3`, quatro telas, 110 testes e [tutorial](fases/fase-3-libgdx/docs/tutorial.md) | Pronta para revisão |
+| 0 — Console original | [`fases/fase-0-console`](fases/fase-0-console) | Código original da disciplina, sem alteração e com crédito; scripts de build | Documentada |
+| 1 — Refatoração | [`fases/fase-1-refatoracao`](fases/fase-1-refatoracao) | Camadas `domain`, `application`, `console`, `infrastructure`; entrega na plataforma ([ADR-006](docs/adr/ADR-006-entrega-na-base.md)); build com `javac`; [tutorial com roteiro executado](fases/fase-1-refatoracao/docs/tutorial.md) | Pronta para revisão |
+| 2 — Gradle | [`fases/fase-2-gradle`](fases/fase-2-gradle) | Mesmo código da Fase 1 com Gradle Wrapper 8.7, 85 testes JUnit 5 e [tutorial da migração](fases/fase-2-gradle/docs/tutorial.md) | Pronta para revisão |
+| 3 — libGDX | [`fases/fase-3-libgdx`](fases/fase-3-libgdx) | Janela libGDX com módulos `core` e `lwjgl3`, cinco telas, menu por setas e mouse, pausa, "Como jogar", 137 testes e [tutorial](fases/fase-3-libgdx/docs/tutorial.md) | Em revisão (revalidar na janela após a revisão de 02/12) |
 | 4 — Interface gráfica | `fases/fase-4-interface-grafica` | Sprites, HUD, áudio e animações | A fazer |
 | 5 — Servidor e ranking | `fases/fase-5-servidor-ranking` | `cliente/` libGDX e `servidor/` Spring Boot | A fazer |
 | 6 — Android | `fases/fase-6-android` | Módulo Android, toque, servidor configurável | A fazer |

@@ -157,8 +157,8 @@ flowchart TB
     subgraph core["módulo core"]
         subgraph gdx["gdx (libGDX)"]
             MissaoMarteJogo
-            Telas["TelaMenu, TelaNovaPartida,<br/>TelaPartida, TelaRanking"]
-            Puras["MapeadorTeclas, GradeTela,<br/>FormularioNovaPartida, TextosEventos,<br/>AparenciaElemento, ResultadoVitoria"]
+            Telas["TelaMenu, TelaComoJogar, TelaNovaPartida,<br/>TelaPartida, TelaRanking"]
+            Puras["MenuPrincipal, MapeadorTeclas, GradeTela,<br/>FormularioNovaPartida, RelogioPausavel, GuiaDoJogo,<br/>TextosEventos, AparenciaElemento, ResultadoVitoria"]
             MissaoMarteJogo --> Telas
             Telas --> Puras
         end
