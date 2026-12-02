@@ -1,0 +1,50 @@
+# Chamadas diretas à API com curl, servidor rodando com "gradlew bootRun" (02/12/2026, 15:27).
+# Banco em ./build/dados-validacao (vazio no início). A senha foi gerada aleatoriamente pelo
+# script e não foi impressa; o token da resposta do login foi trocado por *** na saída.
+# Depois das chamadas: busca pela senha e pelo token no log do servidor -> 0 ocorrências.
+
+### cadastro
+{"id":1,"nome":"Lara"}
+-> HTTP 201
+### nome repetido (outra caixa)
+{"type":"about:blank","title":"Nome em uso","status":409,"detail":"Este nome já está em uso. Escolha outro.","instance":"/api/usuarios"}
+-> HTTP 409
+### nome curto e senha curta
+{"type":"about:blank","title":"Dados inválidos","status":400,"detail":"Um ou mais campos são inválidos.","instance":"/api/usuarios","erros":[{"campo":"nome","mensagem":"deve ter de 3 a 16 caracteres: letras, números, _ ou -"},{"campo":"senha","mensagem":"deve ter pelo menos 8 caracteres"}]}
+-> HTTP 400
+### login com senha errada
+{"type":"about:blank","title":"Não autorizado","status":401,"detail":"Usuário ou senha inválidos.","instance":"/api/auth/login"}
+-> HTTP 401
+### login de quem nao existe
+{"type":"about:blank","title":"Não autorizado","status":401,"detail":"Usuário ou senha inválidos.","instance":"/api/auth/login"}
+-> HTTP 401
+### login certo
+{"token":"***","tipo":"Bearer","expiraEm":"2026-12-02T20:27:00Z","nome":"Lara"}
+-> HTTP 200
+### ranking sem token
+{"type":"about:blank","title":"Não autorizado","status":401,"detail":"Sessão inválida ou expirada. Entre novamente.","instance":"/api/ranking"}
+-> HTTP 401
+### ranking com token invalido
+{"type":"about:blank","title":"Não autorizado","status":401,"detail":"Sessão inválida ou expirada. Entre novamente.","instance":"/api/ranking"}
+-> HTTP 401
+### registrar vitoria
+{"id":1,"dificuldade":"MEDIO","resultado":"VITORIA","pontuacao":42,"movimentos":28,"passageirosEntregues":5,"duracaoSegundos":75,"registradaEm":"2026-12-02T18:27:01.627003300Z"}
+-> HTTP 201
+### registrar derrota
+{"id":2,"dificuldade":"DIFICIL","resultado":"DERROTA","pontuacao":0,"movimentos":45,"passageirosEntregues":2,"duracaoSegundos":60,"registradaEm":"2026-12-02T18:27:01.934746700Z"}
+-> HTTP 201
+### historico
+[{"id":2,"dificuldade":"DIFICIL","resultado":"DERROTA","pontuacao":0,"movimentos":45,"passageirosEntregues":2,"duracaoSegundos":60,"registradaEm":"2026-12-02T18:27:01.934747Z"},{"id":1,"dificuldade":"MEDIO","resultado":"VITORIA","pontuacao":42,"movimentos":28,"passageirosEntregues":5,"duracaoSegundos":75,"registradaEm":"2026-12-02T18:27:01.627003Z"}]
+-> HTTP 200
+### ranking
+[{"posicao":1,"jogador":"Lara","pontuacao":42,"dificuldade":"MEDIO","passageirosEntregues":5,"duracaoSegundos":75,"registradaEm":"2026-12-02T18:27:01.627003Z"}]
+-> HTTP 200
+### logout
+
+-> HTTP 204
+### ranking com token revogado
+{"type":"about:blank","title":"Não autorizado","status":401,"detail":"Sessão inválida ou expirada. Entre novamente.","instance":"/api/ranking"}
+-> HTTP 401
+### swagger (/swagger-ui.html redireciona para a página do Swagger UI)
+
+-> HTTP 302
