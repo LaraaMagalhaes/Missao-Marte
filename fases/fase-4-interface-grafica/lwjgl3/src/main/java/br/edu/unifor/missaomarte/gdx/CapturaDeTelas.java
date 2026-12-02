@@ -108,6 +108,19 @@ public final class CapturaDeTelas extends MissaoMarteJogo {
         capturar("09-vitoria", 45);
         tecla(Keys.ENTER, 40);
         capturar("10-ranking");
+
+        // Derrota por combustível: médio (20 pontos), mapa padrão, indo e voltando até zerar.
+        tecla(Keys.ENTER, 20);
+        tecla(Keys.NUM_1, 20);
+        tecla(Keys.ENTER, 30);
+        for (int i = 0; i < 12; i++) {
+            tecla(i % 2 == 0 ? Keys.W : Keys.S, 8);
+        }
+        capturar("11-combustivel-baixo", 10);
+        for (int i = 0; i < 12; i++) {
+            tecla(i % 2 == 0 ? Keys.W : Keys.S, 8);
+        }
+        capturar("12-fim-sem-combustivel", 40);
         passo(10, () -> Gdx.app.exit());
     }
 
