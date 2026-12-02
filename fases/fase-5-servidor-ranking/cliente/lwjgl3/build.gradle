@@ -33,14 +33,18 @@ run {
 }
 
 // Ferramenta de evidências: abre o jogo, percorre as telas sozinha e salva capturas PNG em
-// docs/evidencias/. Usa semente fixa, ranking temporário e som desligado.
+// ../docs/evidencias/. Usa semente fixa, ranking local temporário, som desligado e, no modo
+// conectado, o servidor real (que precisa estar no ar com um banco vazio).
 tasks.register('capturarTelas', JavaExec) {
     group = 'missao marte'
-    description = 'Abre o jogo, percorre as telas automaticamente e salva capturas em docs/evidencias/.'
+    description = 'Abre o jogo, percorre as telas (convidado e conectado ao servidor) e salva capturas em ../docs/evidencias/.'
     classpath = sourceSets.main.runtimeClasspath
     mainClass = 'br.edu.unifor.missaomarte.gdx.CapturaDeTelas'
     workingDir = rootProject.projectDir
-    args rootProject.file('docs/evidencias').path
+    // As evidências da Fase 5 ficam em fase-5-servidor-ranking/docs, ao lado das do servidor.
+    args rootProject.file('../docs/evidencias').path
+    // O modo conectado usa o servidor real; -Dmissaomarte.servidor troca o endereço.
+    systemProperties System.getProperties().findAll { it.key.toString().startsWith('missaomarte.') }
     if (System.getProperty('os.name').toLowerCase().contains('mac')) {
         jvmArgs '-XstartOnFirstThread'
     }

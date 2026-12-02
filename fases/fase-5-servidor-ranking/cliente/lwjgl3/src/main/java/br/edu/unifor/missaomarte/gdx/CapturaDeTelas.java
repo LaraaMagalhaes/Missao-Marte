@@ -1,8 +1,14 @@
 package br.edu.unifor.missaomarte.gdx;
 
+import br.edu.unifor.missaomarte.application.EstadoPartida;
 import br.edu.unifor.missaomarte.application.MissaoFactory;
+import br.edu.unifor.missaomarte.application.ResumoPartida;
 import br.edu.unifor.missaomarte.application.ranking.ServicoRanking;
 import br.edu.unifor.missaomarte.application.servidor.ContaDoJogador;
+import br.edu.unifor.missaomarte.application.servidor.FalhaServidor;
+import br.edu.unifor.missaomarte.application.servidor.RespostaServidor;
+import br.edu.unifor.missaomarte.application.servidor.Sessao;
+import br.edu.unifor.missaomarte.domain.Dificuldade;
 import br.edu.unifor.missaomarte.gdx.rede.ServidorHttp;
 import br.edu.unifor.missaomarte.infrastructure.ranking.RepositorioRankingJson;
 import com.badlogic.gdx.Gdx;
@@ -16,8 +22,10 @@ import com.badlogic.gdx.utils.BufferUtils;
 import com.badlogic.gdx.utils.ScreenUtils;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.security.SecureRandom;
 import java.time.Clock;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Random;
 
@@ -25,35 +33,50 @@ import java.util.Random;
  * Ferramenta de evidências (não faz parte do jogo): abre a janela, percorre as telas apertando
  * teclas sozinha e salva uma captura PNG de cada momento importante.
  *
- * <p>Usa sempre a semente 1, o nível fácil e o mapa 7 x 7, a mesma partida vencida dos roteiros
- * das fases anteriores, um ranking temporário em {@code build/} e o som desligado, então não
- * altera o ranking nem as preferências do jogador. As teclas passam pelo mesmo processador de
- * entrada das telas, como se alguém estivesse jogando.
+ * <p>Primeiro o modo convidado, como na Fase 4: semente 1, fácil, mapa 7 x 7 (a mesma partida
+ * vencida das fases anteriores), ranking local temporário e som desligado. Depois o modo
+ * conectado, contra o <b>servidor de verdade</b> ({@code -Dmissaomarte.servidor}, padrão
+ * {@code http://localhost:8080}), que precisa estar no ar com um banco vazio: cria a conta "Lara",
+ * vence e perde partidas, abre o ranking global e o histórico, e mostra as falhas com o servidor
+ * fora do ar (um endereço onde nada escuta) e com a senha errada.
+ *
+ * <p>Para o ranking global não ter uma linha só, outros três jogadores de demonstração (Bia, Caio
+ * e Davi) são cadastrados pela mesma API no começo. Todas as senhas são geradas na hora, nunca
+ * aparecem na tela (só asteriscos) e não são gravadas em lugar nenhum.
  *
  * <p>Fica no módulo lwjgl3, mas no pacote {@code gdx}, para poder trocar de tela. Executar com
- * {@code gradlew :lwjgl3:capturarTelas}; as imagens vão para {@code docs/evidencias/}.
+ * {@code gradlew :lwjgl3:capturarTelas}; as imagens vão para {@code docs/evidencias/} da fase.
  */
 public final class CapturaDeTelas extends MissaoMarteJogo {
 
     /** Partida vencida sem colisões com a semente 1, fácil, mapa 7 x 7 (mesma dos roteiros anteriores). */
     private static final String COMANDOS_DA_VITORIA = "dscddsscaawaaawwwwwcascdddss";
     private static final int QUADROS_ENTRE_TECLAS = 12;
+    /** Quadros de espera depois de uma chamada ao servidor (a 60 por segundo, 1,5 s). */
+    private static final int ESPERA_REDE = 90;
 
     /** Uma ação do roteiro e quantos quadros esperar depois dela, antes da próxima. */
     private record Passo(int esperarDepois, Runnable acao) {
     }
 
     private final Path pasta;
+    private final Random sorteio;
+    private final String endereco;
+    private final ServidorAlternavel servidor;
+    private final String senhaDaLara = senhaAleatoria();
     private final List<Passo> roteiro = new ArrayList<>();
     private int quadrosAteOProximo = 45;
     private int indice;
 
-    private CapturaDeTelas(Path pasta, Path arquivoRanking) {
-        super(new MissaoFactory(new Random(1)),
+    private CapturaDeTelas(Path pasta, Path arquivoRanking, Random sorteio, String endereco, ServidorAlternavel servidor) {
+        super(new MissaoFactory(sorteio),
                 new ServicoRanking(new RepositorioRankingJson(arquivoRanking), Clock.systemDefaultZone()),
                 Clock.systemDefaultZone(),
-                new ContaDoJogador(new ServidorHttp(System.getProperty("missaomarte.servidor", "http://localhost:8080"))));
+                new ContaDoJogador(servidor));
         this.pasta = pasta;
+        this.sorteio = sorteio;
+        this.endereco = endereco;
+        this.servidor = servidor;
         montarRoteiro();
     }
 
@@ -62,6 +85,7 @@ public final class CapturaDeTelas extends MissaoMarteJogo {
         Files.createDirectories(pasta);
         Path ranking = Files.createTempFile("ranking-capturas", ".json");
         Files.deleteIfExists(ranking);
+        String endereco = System.getProperty("missaomarte.servidor", "http://localhost:8080");
 
         Lwjgl3ApplicationConfiguration configuracao = new Lwjgl3ApplicationConfiguration();
         configuracao.setTitle("Missão Marte - capturas de tela");
@@ -69,7 +93,8 @@ public final class CapturaDeTelas extends MissaoMarteJogo {
         configuracao.setResizable(false);
         configuracao.useVsync(true);
         configuracao.setForegroundFPS(60);
-        new Lwjgl3Application(new CapturaDeTelas(pasta, ranking), configuracao);
+        ServidorAlternavel servidor = new ServidorAlternavel(new ServidorHttp(endereco));
+        new Lwjgl3Application(new CapturaDeTelas(pasta, ranking, new Random(1), endereco, servidor), configuracao);
     }
 
     @Override
@@ -78,6 +103,13 @@ public final class CapturaDeTelas extends MissaoMarteJogo {
     }
 
     private void montarRoteiro() {
+        roteiroConvidado();
+        roteiroConectado();
+        passo(10, () -> Gdx.app.exit());
+    }
+
+    /** Modo convidado, como na Fase 4 (menu agora com 6 opções). */
+    private void roteiroConvidado() {
         capturar("01-menu");
         tecla(Keys.DOWN, 8);
         capturar("02-menu-selecao");
@@ -85,9 +117,7 @@ public final class CapturaDeTelas extends MissaoMarteJogo {
         capturar("03-como-jogar");
         tecla(Keys.ESCAPE, 20);
         tecla(Keys.NUM_1, 20);
-        for (char letra : "Lara".toCharArray()) {
-            passo(3, () -> entrada().keyTyped(letra));
-        }
+        digitar("Lara");
         tecla(Keys.LEFT, 6);
         tecla(Keys.DOWN, 6);
         tecla(Keys.DOWN, 20);
@@ -116,15 +146,138 @@ public final class CapturaDeTelas extends MissaoMarteJogo {
         tecla(Keys.ENTER, 20);
         tecla(Keys.NUM_1, 20);
         tecla(Keys.ENTER, 30);
-        for (int i = 0; i < 12; i++) {
-            tecla(i % 2 == 0 ? Keys.W : Keys.S, 8);
-        }
-        capturar("11-combustivel-baixo", 10);
-        for (int i = 0; i < 12; i++) {
-            tecla(i % 2 == 0 ? Keys.W : Keys.S, 8);
-        }
+        perderPorCombustivel("11-combustivel-baixo");
         capturar("12-fim-sem-combustivel", 40);
-        passo(10, () -> Gdx.app.exit());
+        tecla(Keys.ENTER, 30);
+    }
+
+    /** Modo conectado, contra o servidor real. */
+    private void roteiroConectado() {
+        passo(ESPERA_REDE * 2, this::cadastrarJogadoresDeDemonstracao);
+
+        // Entrar com o servidor fora do ar: mensagem e "Tentar de novo", sem travar.
+        passo(1, () -> servidor.disponivel(false));
+        tecla(Keys.NUM_4, 20);
+        digitar("Lara");
+        tecla(Keys.TAB, 4);
+        digitar(senhaDaLara);
+        tecla(Keys.ENTER, ESPERA_REDE);
+        capturar("13-entrar-sem-servidor");
+
+        // Servidor de volta: criar a conta (F2) já entra nela.
+        passo(1, () -> servidor.disponivel(true));
+        tecla(Keys.F2, 20);
+        capturar("14-criar-conta");
+        tecla(Keys.ENTER, ESPERA_REDE);
+        capturar("15-menu-conectado");
+
+        // Vitória conectada: a mesma partida da semente 1, enviada ao servidor.
+        tecla(Keys.NUM_1, 20);
+        tecla(Keys.LEFT, 6);
+        tecla(Keys.DOWN, 6);
+        tecla(Keys.DOWN, 20);
+        capturar("16-nova-missao-conectado");
+        passo(1, () -> sorteio.setSeed(1));
+        tecla(Keys.ENTER, 40);
+        for (int i = 0; i < COMANDOS_DA_VITORIA.length(); i++) {
+            tecla(teclaDoComando(COMANDOS_DA_VITORIA.charAt(i)), QUADROS_ENTRE_TECLAS);
+        }
+        capturar("17-vitoria-enviada", ESPERA_REDE);
+        tecla(Keys.ENTER, ESPERA_REDE);
+        capturar("18-ranking-global");
+
+        // Derrota conectada: também vai para o histórico, mas não para o ranking.
+        tecla(Keys.ESCAPE, 20);
+        tecla(Keys.NUM_1, 20);
+        tecla(Keys.ENTER, 30);
+        perderPorCombustivel(null);
+        capturar("19-derrota-enviada", ESPERA_REDE);
+        tecla(Keys.ENTER, 30);
+        tecla(Keys.NUM_4, ESPERA_REDE);
+        capturar("20-historico");
+
+        // Fim de partida com o servidor fora do ar: falha e "Tentar de novo" (T).
+        tecla(Keys.ESCAPE, 20);
+        tecla(Keys.NUM_1, 20);
+        tecla(Keys.ENTER, 30);
+        passo(1, () -> servidor.disponivel(false));
+        perderPorCombustivel(null);
+        capturar("21-envio-sem-servidor", ESPERA_REDE);
+        passo(1, () -> servidor.disponivel(true));
+        tecla(Keys.T, ESPERA_REDE);
+        capturar("22-envio-reenviado");
+
+        // Sair da conta e tentar entrar com a senha errada.
+        tecla(Keys.ENTER, 30);
+        tecla(Keys.NUM_5, 30);
+        capturar("23-menu-convidado-de-novo");
+        tecla(Keys.NUM_4, 20);
+        digitar("Lara");
+        tecla(Keys.TAB, 4);
+        digitar("senha-errada");
+        tecla(Keys.ENTER, ESPERA_REDE);
+        capturar("24-senha-errada");
+    }
+
+    /** Médio, mapa padrão: vai e volta até a pontuação acabar; captura no meio, se pedido. */
+    private void perderPorCombustivel(String capturaNoMeio) {
+        for (int i = 0; i < 12; i++) {
+            tecla(i % 2 == 0 ? Keys.W : Keys.S, 8);
+        }
+        if (capturaNoMeio != null) {
+            capturar(capturaNoMeio, 10);
+        }
+        for (int i = 0; i < 12; i++) {
+            tecla(i % 2 == 0 ? Keys.W : Keys.S, 8);
+        }
+    }
+
+    /**
+     * Três jogadores com vitórias, cadastrados pela API real antes das capturas do ranking global.
+     * Cada um tem a sua {@link ContaDoJogador}: cria a conta (que já entra) e envia as vitórias.
+     */
+    private void cadastrarJogadoresDeDemonstracao() {
+        semear("Bia", Dificuldade.MEDIO, 34, 41);
+        semear("Caio", Dificuldade.DIFICIL, 52, 58);
+        semear("Davi", Dificuldade.FACIL, 12, 25);
+    }
+
+    private void semear(String nome, Dificuldade dificuldade, int... pontuacoes) {
+        ContaDoJogador conta = new ContaDoJogador(new ServidorHttp(endereco));
+        conta.criarConta(nome, senhaAleatoria(), new RespostaServidor<>() {
+            @Override
+            public void sucesso(Sessao sessao) {
+                for (int pontos : pontuacoes) {
+                    ResumoPartida vitoria = new ResumoPartida(nome, dificuldade, pontos, 30,
+                            dificuldade.quantidadePassageiros(), 90, EstadoPartida.VITORIA);
+                    conta.enviarPartida(vitoria, ignorar());
+                }
+            }
+
+            @Override
+            public void falha(FalhaServidor falha) {
+                Gdx.app.log(TelaBase.TAG, "jogador de demonstração " + nome + " não criado: " + falha.mensagem());
+            }
+        });
+    }
+
+    private static <T> RespostaServidor<T> ignorar() {
+        return new RespostaServidor<>() {
+            @Override
+            public void sucesso(T valor) {
+            }
+
+            @Override
+            public void falha(FalhaServidor falha) {
+                Gdx.app.log(TelaBase.TAG, "envio de demonstração falhou: " + falha.mensagem());
+            }
+        };
+    }
+
+    private static String senhaAleatoria() {
+        byte[] bytes = new byte[9];
+        new SecureRandom().nextBytes(bytes);
+        return HexFormat.of().formatHex(bytes);
     }
 
     private static int teclaDoComando(char comando) {
@@ -135,6 +288,12 @@ public final class CapturaDeTelas extends MissaoMarteJogo {
             case 'd' -> Keys.D;
             default -> Keys.C;
         };
+    }
+
+    private void digitar(String texto) {
+        for (char letra : texto.toCharArray()) {
+            passo(3, () -> entrada().keyTyped(letra));
+        }
     }
 
     private void tecla(int tecla, int esperarDepois) {
