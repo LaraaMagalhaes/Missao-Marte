@@ -119,7 +119,7 @@ Log da execução do jogo (`gradlew :lwjgl3:run`), com a carga dos assets:
 
 ## 9. Limitações e próximos passos
 
-1. **Créditos pendentes:** `assets/CREDITOS.md` lista os arquivos, mas a origem e a licença precisam ser preenchidas pela equipe.
+1. **Origem dos assets não registrada no repositório:** autor, link e licença dos sprites e sons da equipe não estão documentados aqui.
 2. **Sem som de embarque e de entrega:** não havia arquivo; basta acrescentar o `.ogg`, o caminho no catálogo e o caso em `SonsDaPartida`.
 3. **Fonte bitmap ampliada:** os títulos usam a `lsans-15` ampliada; uma fonte FreeType do tamanho certo deixaria o texto mais nítido.
 4. **Telas sem teste automatizado:** as decisões estão em classes puras testadas, e as telas são conferidas pela ferramenta de capturas e pelo jogo.

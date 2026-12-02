@@ -53,4 +53,4 @@ Tudo pode ser feito com o mouse; o teclado da Fase 3 continua valendo.
 
 ## Assets
 
-Veja `assets/sprites/LEIA-ME.md`, `assets/ui/LEIA-ME.md` e `assets/sons/LEIA-ME.md`. O que não veio em arquivo (plataforma, chama do propulsor, efeitos, botões e ícones) é desenhado por código. **Falta preencher a origem e a licença de cada arquivo em [`assets/CREDITOS.md`](assets/CREDITOS.md).**
+Veja `assets/sprites/LEIA-ME.md`, `assets/ui/LEIA-ME.md` e `assets/sons/LEIA-ME.md`. O que não veio em arquivo (plataforma, chama do propulsor, efeitos, botões e ícones) é desenhado por código.
