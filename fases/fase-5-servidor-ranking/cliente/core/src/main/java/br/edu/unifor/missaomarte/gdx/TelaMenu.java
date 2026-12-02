@@ -21,18 +21,21 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Menu principal. Escolha por número (1 a 5), por setas + Enter ou com o mouse (passar por cima
+ * Menu principal. Escolha por número (1 a 6), por setas + Enter ou com o mouse (passar por cima
  * destaca, clicar confirma). A navegação e a geometria ficam em {@link MenuPrincipal}; esta tela
  * converte a entrada, desenha as opções como botões e anima a nave e os personagens ao redor.
  *
- * <p>Resetar o ranking abre uma confirmação com botões "Sim, apagar" e "Cancelar" (ou S/N).
+ * <p>As opções dependem do modo (Fase 5): o convidado vê o ranking local e "Entrar ou criar
+ * conta"; quem está conectado vê o ranking global, o histórico e "Sair da conta".
+ *
+ * <p>Resetar o ranking local abre uma confirmação com botões "Sim, apagar" e "Cancelar" (ou S/N).
  */
 public class TelaMenu extends TelaBase {
 
     private static final Color OPCAO = new Color(0.14f, 0.14f, 0.34f, 0.9f);
     private static final Color OPCAO_MARCADA = new Color(0.93f, 0.52f, 0.16f, 0.95f);
 
-    private final MenuPrincipal menu = new MenuPrincipal();
+    private final MenuPrincipal menu;
     private final Botao confirmar;
     private final Botao cancelar;
     private String aviso = "";
@@ -41,10 +44,19 @@ public class TelaMenu extends TelaBase {
 
     public TelaMenu(MissaoMarteJogo jogo) {
         super(jogo);
+        menu = jogo.conta().conectado() ? MenuPrincipal.conectado() : MenuPrincipal.convidado();
         confirmar = botoes.adicionar(new Botao("Sim, apagar", 250f, 252f, 140f, 42f, Estilo.PERIGO, this::limparRanking));
         cancelar = botoes.adicionar(new Botao("Cancelar", 410f, 252f, 140f, 42f, Estilo.SECUNDARIO, this::cancelarLimpeza));
         mostrarConfirmacao(false);
-        carregarRecorde();
+        if (!jogo.conta().conectado()) {
+            carregarRecorde();
+        }
+    }
+
+    /** Menu com um aviso já escrito (ex.: boas-vindas depois de entrar, ou sessão expirada). */
+    public TelaMenu(MissaoMarteJogo jogo, String aviso, Color cor) {
+        this(jogo);
+        avisar(aviso, cor);
     }
 
     private boolean confirmando() {
@@ -142,7 +154,16 @@ public class TelaMenu extends TelaBase {
         switch (opcao) {
             case NOVA_MISSAO -> jogo.irPara(new TelaNovaPartida(jogo));
             case COMO_JOGAR -> jogo.irPara(new TelaComoJogar(jogo));
-            case RANKING -> jogo.irPara(new TelaRanking(jogo));
+            case RANKING_LOCAL -> jogo.irPara(new TelaRanking(jogo));
+            case RANKING_GLOBAL -> jogo.irPara(new TelaRankingGlobal(jogo));
+            case MEU_HISTORICO -> jogo.irPara(new TelaHistorico(jogo));
+            case ENTRAR -> jogo.irPara(new TelaConta(jogo));
+            case SAIR_DA_CONTA -> {
+                String nome = jogo.conta().nome().orElse("");
+                jogo.conta().sair();
+                jogo.irPara(new TelaMenu(jogo, "Até logo, " + nome + ". Você está jogando como convidado.",
+                        TEXTO_SECUNDARIO));
+            }
             case RESETAR_RANKING -> {
                 mostrarConfirmacao(true);
                 mudarCursor(false);
@@ -201,7 +222,7 @@ public class TelaMenu extends TelaBase {
 
         Opcao selecionada = menu.selecionada();
         formas(ShapeType.Filled, formas -> {
-            for (Opcao opcao : Opcao.values()) {
+            for (Opcao opcao : menu.opcoes()) {
                 float y = menu.baseDaFaixa(opcao) + 3f;
                 formas.setColor(0f, 0f, 0f, 0.35f);
                 Pincel.arredondado(formas, MenuPrincipal.X + 2f, y - 3f, MenuPrincipal.LARGURA, MenuPrincipal.ALTURA_LINHA - 6f, 10f);
@@ -210,7 +231,7 @@ public class TelaMenu extends TelaBase {
             }
         });
         formas(ShapeType.Line, formas -> {
-            for (Opcao opcao : Opcao.values()) {
+            for (Opcao opcao : menu.opcoes()) {
                 formas.setColor(opcao == selecionada ? DESTAQUE : BORDA_PAINEL);
                 Pincel.contornoArredondado(formas, MenuPrincipal.X, menu.baseDaFaixa(opcao) + 3f,
                         MenuPrincipal.LARGURA, MenuPrincipal.ALTURA_LINHA - 6f, 10f);
@@ -223,16 +244,24 @@ public class TelaMenu extends TelaBase {
             tituloCentralizado("UNIFOR", centro, 486f, 1.4f, CIANO);
             textoCentralizado("Pilote sua nave, resgate a tripulação e desvie dos perigos!", centro, 452f, 1f,
                     TEXTO_SECUNDARIO);
-            for (Opcao opcao : Opcao.values()) {
+            for (Opcao opcao : menu.opcoes()) {
                 Color cor = opcao == selecionada ? TEXTO : TEXTO_SECUNDARIO;
-                texto(opcao.numero() + "", MenuPrincipal.X + 18f, menu.topoDoTexto(opcao), 1.4f, DESTAQUE);
+                texto(menu.numero(opcao) + "", MenuPrincipal.X + 18f, menu.topoDoTexto(opcao), 1.4f, DESTAQUE);
                 texto(opcao.rotulo(), MenuPrincipal.X + 50f, menu.topoDoTexto(opcao), 1.4f, cor);
             }
-            recorde.ifPresent(melhor -> textoCentralizado(
-                    String.format("Recorde: %s, %d pontos", melhor.piloto(), melhor.pontuacao()),
-                    centro, 160f, 1f, DESTAQUE));
-            textoCentralizado(aviso, centro, 132f, 1.05f, corAviso);
-            textoCentralizado("Setas ou mouse escolhem   |   Enter ou clique confirma   |   1 a 5: atalho   |   M: som",
+            Optional<String> conectado = jogo.conta().nome();
+            if (conectado.isPresent()) {
+                textoCentralizado("Conectado como " + conectado.get() + "   |   ranking global ativo",
+                        centro, 158f, 1f, CIANO);
+            } else {
+                textoCentralizado(recorde
+                                .map(melhor -> String.format("Recorde local: %s, %d pontos   |   modo convidado",
+                                        melhor.piloto(), melhor.pontuacao()))
+                                .orElse("Modo convidado: ranking local neste computador"),
+                        centro, 158f, 1f, recorde.isPresent() ? DESTAQUE : TEXTO_SECUNDARIO);
+            }
+            textoCentralizado(aviso, centro, 130f, 1.05f, corAviso);
+            textoCentralizado("Setas ou mouse escolhem   |   Enter ou clique confirma   |   1 a 6: atalho   |   M: som",
                     centro, 30f, 0.85f, TEXTO_SECUNDARIO);
         });
 
@@ -243,7 +272,7 @@ public class TelaMenu extends TelaBase {
             });
             painel(220f, 236f, 360f, 130f);
             textos(() -> {
-                tituloCentralizado("Apagar o ranking?", centro, 350f, 1.5f, DESTAQUE);
+                tituloCentralizado("Apagar o ranking local?", centro, 350f, 1.5f, DESTAQUE);
                 textoCentralizado("Todos os registros serão perdidos.  (S / N)", centro, 318f, 0.95f, TEXTO_SECUNDARIO);
             });
         }

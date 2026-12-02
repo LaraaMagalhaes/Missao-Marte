@@ -122,6 +122,19 @@ class FormularioNovaPartidaTest {
         assertTrue(MissaoFactory.comporta(Dificuldade.DIFICIL, formulario.mapa()));
     }
 
+    @Test
+    @DisplayName("conectado, o piloto é o nome da conta e o campo não aceita digitação nem apagar")
+    void nomeDaContaNaoEditavel() {
+        digitar("Outro");
+        formulario.usarNomeDaConta("Lara");
+
+        assertFalse(formulario.digitar('x'));
+        formulario.apagar();
+
+        assertTrue(formulario.nomeDaConta());
+        assertEquals("Lara", formulario.piloto());
+    }
+
     private void digitar(String texto) {
         texto.chars().forEach(c -> formulario.digitar((char) c));
     }

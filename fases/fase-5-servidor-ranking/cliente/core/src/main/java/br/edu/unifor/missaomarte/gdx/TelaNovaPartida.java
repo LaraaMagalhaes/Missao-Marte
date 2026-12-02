@@ -33,6 +33,8 @@ public class TelaNovaPartida extends TelaBase {
 
     public TelaNovaPartida(MissaoMarteJogo jogo) {
         super(jogo);
+        // Conectado, o piloto é o nome da conta: o resultado vai para o servidor em nome dela.
+        jogo.conta().nome().ifPresent(formulario::usarNomeDaConta);
         float largura = (CAMPO_LARGURA - 20f) / 3f;
         Dificuldade[] dificuldades = Dificuldade.values();
         for (int i = 0; i < dificuldades.length; i++) {
@@ -126,7 +128,11 @@ public class TelaNovaPartida extends TelaBase {
             tituloCentralizado("NOVA MISSÃO", 400f, 572f, 2.4f, DESTAQUE);
 
             texto("NOME DO PILOTO", CAMPO_X, 486f, 0.9f, TEXTO_SECUNDARIO);
-            if (nome.isEmpty()) {
+            if (formulario.nomeDaConta()) {
+                texto(nome, CAMPO_X + 14f, 449f, 1.4f, CIANO);
+                texto("conta conectada: resultado vai para o servidor", CAMPO_X + 250f, 444f, 0.85f,
+                        TEXTO_SECUNDARIO);
+            } else if (nome.isEmpty()) {
                 texto("Digite seu nome (vazio: " + FormularioNovaPartida.PILOTO_PADRAO + ")", CAMPO_X + 14f, 447f,
                         1.1f, TEXTO_SECUNDARIO);
             } else {
@@ -149,7 +155,9 @@ public class TelaNovaPartida extends TelaBase {
                     2 * FormularioNovaPartida.RAIO_MAXIMO_NA_TELA + 1, 2 * FormularioNovaPartida.RAIO_MAXIMO_NA_TELA + 1),
                     CAMPO_X + 300f, 228f, 0.85f, TEXTO_SECUNDARIO);
 
-            textoCentralizado("Teclado: digite o nome, setas mudam dificuldade e mapa, Enter decola, Esc volta",
+            textoCentralizado(formulario.nomeDaConta()
+                            ? "Teclado: setas mudam dificuldade e mapa, Enter decola, Esc volta"
+                            : "Teclado: digite o nome, setas mudam dificuldade e mapa, Enter decola, Esc volta",
                     400f, 66f, 0.85f, TEXTO_SECUNDARIO);
         });
     }

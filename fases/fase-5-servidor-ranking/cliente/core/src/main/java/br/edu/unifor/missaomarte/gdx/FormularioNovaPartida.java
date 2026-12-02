@@ -30,10 +30,23 @@ public final class FormularioNovaPartida {
     private final StringBuilder nome = new StringBuilder();
     private Dificuldade dificuldade = Dificuldade.MEDIO;
     private int raio = RAIO_PADRAO;
+    /** Fase 5: quem está conectado joga com o nome da conta, que não pode ser editado. */
+    private boolean nomeDaConta;
+
+    /** Usa o nome da conta conectada: o campo de nome deixa de aceitar digitação. */
+    public void usarNomeDaConta(String nomeConta) {
+        nome.setLength(0);
+        nome.append(java.util.Objects.requireNonNull(nomeConta, "nomeConta"));
+        nomeDaConta = true;
+    }
+
+    public boolean nomeDaConta() {
+        return nomeDaConta;
+    }
 
     /** Acrescenta um caractere digitado. Devolve false se ele foi recusado. */
     public boolean digitar(char caractere) {
-        if (nome.length() >= TAMANHO_MAXIMO_NOME || !aceito(caractere)) {
+        if (nomeDaConta || nome.length() >= TAMANHO_MAXIMO_NOME || !aceito(caractere)) {
             return false;
         }
         if (caractere == ' ' && (nome.length() == 0 || nome.charAt(nome.length() - 1) == ' ')) {
@@ -44,7 +57,7 @@ public final class FormularioNovaPartida {
     }
 
     public void apagar() {
-        if (nome.length() > 0) {
+        if (!nomeDaConta && nome.length() > 0) {
             nome.deleteCharAt(nome.length() - 1);
         }
     }

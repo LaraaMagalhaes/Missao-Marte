@@ -84,6 +84,14 @@ abstract class TelaBase implements Screen {
     protected void desenharIcone(Botao botao, ShapeRenderer formas) {
     }
 
+    /**
+     * A tecla {@code M} liga e desliga o som? Telas com campo de texto (entrar na conta) devolvem
+     * false, porque ali o M é uma letra do nome ou da senha.
+     */
+    protected boolean atalhoDeSom() {
+        return true;
+    }
+
     // ------------------------------------------------------------------ ciclo de vida
 
     @Override
@@ -171,7 +179,7 @@ abstract class TelaBase implements Screen {
 
             @Override
             public boolean keyDown(int tecla) {
-                if (tecla == Keys.M) {
+                if (tecla == Keys.M && atalhoDeSom()) {
                     jogo.alternarSom();
                     return true;
                 }

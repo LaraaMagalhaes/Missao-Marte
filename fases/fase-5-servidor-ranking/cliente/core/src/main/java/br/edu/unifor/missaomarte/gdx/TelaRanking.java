@@ -100,7 +100,7 @@ public class TelaRanking extends TelaBase {
         });
 
         textos(() -> {
-            tituloCentralizado("RANKING TOP " + ServicoRanking.LIMITE + " PILOTOS", RecursosGraficos.LARGURA / 2f,
+            tituloCentralizado("RANKING LOCAL TOP " + ServicoRanking.LIMITE, RecursosGraficos.LARGURA / 2f,
                     580f, 2.2f, DESTAQUE);
             desenharTabela(topoTabela);
         });
