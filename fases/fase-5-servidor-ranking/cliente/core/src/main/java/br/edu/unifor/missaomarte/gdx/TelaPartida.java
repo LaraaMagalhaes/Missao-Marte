@@ -7,6 +7,8 @@ import br.edu.unifor.missaomarte.application.Partida;
 import br.edu.unifor.missaomarte.application.ResultadoTurno;
 import br.edu.unifor.missaomarte.application.ranking.RankingIndisponivelException;
 import br.edu.unifor.missaomarte.application.ranking.RegistroRanking;
+import br.edu.unifor.missaomarte.application.servidor.ContaDoJogador;
+import br.edu.unifor.missaomarte.application.servidor.FalhaServidor;
 import br.edu.unifor.missaomarte.domain.Asteroide;
 import br.edu.unifor.missaomarte.domain.Dificuldade;
 import br.edu.unifor.missaomarte.domain.Inimigo;
@@ -48,6 +50,11 @@ import java.util.stream.Collectors;
  *
  * <p>Entrada: teclado (como na Fase 3), direcional e botões na tela, ou clique numa célula
  * ({@link CliqueNaGrade}): na nave, embarca; em outra célula, dá um passo na direção dela.
+ *
+ * <p>Fim da partida (Fase 5): para onde vai o resultado é decidido pela {@link ContaDoJogador}.
+ * Convidado grava a vitória no ranking local, como antes; conectado envia vitória ou derrota ao
+ * servidor. Enquanto o envio não volta, Enter e os botões do fim ficam parados; se falhar, a tela
+ * mostra o motivo e oferece "Tentar de novo" ({@code T}).
  */
 public class TelaPartida extends TelaBase {
 
@@ -97,6 +104,9 @@ public class TelaPartida extends TelaBase {
     private final List<Botao> controles = new ArrayList<>();
     private final List<Botao> botoesDaPausa = new ArrayList<>();
     private final List<Botao> botoesDoFim = new ArrayList<>();
+    /** Envio do resultado ao servidor (só quando conectado). */
+    private final ChamadaAoServidor<Void> envio = new ChamadaAoServidor<>();
+    private Botao tentarEnviar;
     private Botao botaoSeta(String nome, float x, float y, Comando comando) {
         Botao botao = new Botao(nome, x, y, 38f, 38f, Estilo.ICONE, () -> jogar(comando));
         controles.add(botoes.adicionar(botao));
@@ -144,10 +154,12 @@ public class TelaPartida extends TelaBase {
         botoesDaPausa.add(botoes.adicionar(new Botao("Abandonar", centro + 10f, 238f, 140f, 44f, Estilo.PERIGO,
                 this::abandonar)));
 
-        botoesDoFim.add(botoes.adicionar(new Botao("Jogar de novo", centro - 160f, 200f, 150f, 44f,
+        botoesDoFim.add(botoes.adicionar(new Botao("Jogar de novo", centro - 160f, 188f, 150f, 44f,
                 Estilo.SECUNDARIO, this::jogarDeNovo)));
-        botoesDoFim.add(botoes.adicionar(new Botao("Continuar", centro + 10f, 200f, 150f, 44f,
+        botoesDoFim.add(botoes.adicionar(new Botao("Continuar", centro + 10f, 188f, 150f, 44f,
                 Estilo.PRINCIPAL, this::concluir)));
+        tentarEnviar = botoes.adicionar(new Botao("Tentar de novo", centro - 80f, 138f, 160f, 40f,
+                Estilo.PRINCIPAL, this::enviarResultado));
         atualizarBotoes();
     }
 
@@ -156,8 +168,10 @@ public class TelaPartida extends TelaBase {
         boolean pausada = relogio.pausado() && !encerrada;
         controles.forEach(botao -> botao.habilitado(!encerrada && !pausada));
         botoesDaPausa.forEach(botao -> botao.habilitado(pausada));
-        botoesDoFim.forEach(botao -> botao.habilitado(encerrada));
-        botoesDoFim.get(1).rotulo(vitoria.isPresent() ? "Ver ranking" : "Menu");
+        // Enquanto o resultado está indo para o servidor, o jogador espera a resposta.
+        botoesDoFim.forEach(botao -> botao.habilitado(encerrada && !envio.ocupada()));
+        botoesDoFim.get(1).rotulo(partida.estado() == EstadoPartida.VITORIA ? "Ver ranking" : "Menu");
+        tentarEnviar.habilitado(encerrada && envio.podeTentarDeNovo());
     }
 
     // ------------------------------------------------------------------ entrada
@@ -226,12 +240,19 @@ public class TelaPartida extends TelaBase {
     }
 
     private boolean teclaNoFim(int tecla) {
+        if (envio.ocupada()) {
+            return true; // Enter e R esperam a resposta do servidor
+        }
         if (tecla == Keys.ENTER || tecla == Keys.NUMPAD_ENTER || tecla == Keys.SPACE) {
             concluir();
             return true;
         }
         if (tecla == Keys.R) {
             jogarDeNovo();
+            return true;
+        }
+        if (tecla == Keys.T && envio.podeTentarDeNovo()) {
+            enviarResultado();
             return true;
         }
         return false;
@@ -257,6 +278,18 @@ public class TelaPartida extends TelaBase {
     }
 
     private void concluir() {
+        boolean venceu = partida.estado() == EstadoPartida.VITORIA;
+        if (envio.estado() != ChamadaAoServidor.Estado.OCIOSA) {
+            // Partida de quem estava conectado.
+            if (!jogo.conta().conectado()) {
+                jogo.irPara(new TelaMenu(jogo, ContaDoJogador.SESSAO_EXPIRADA, ALERTA));
+            } else if (venceu) {
+                jogo.irPara(envio.pronta() ? new TelaRankingGlobal(jogo, partida.resumo()) : new TelaRankingGlobal(jogo));
+            } else {
+                jogo.irPara(new TelaMenu(jogo));
+            }
+            return;
+        }
         jogo.irPara(vitoria.<Screen>map(resultado -> new TelaRanking(jogo, resultado))
                 .orElseGet(() -> new TelaMenu(jogo)));
     }
@@ -283,10 +316,31 @@ public class TelaPartida extends TelaBase {
         SonsDaPartida.paraTurno(resultado).ifPresent(assets::tocar);
 
         mensagens = resultado.eventos().stream().map(textosEventos::texto).collect(Collectors.toList());
-        if (resultado.estado() == EstadoPartida.VITORIA) {
-            registrarVitoria();
+        if (resultado.estado().encerrada()) {
+            registrarResultado();
         }
         celulaSobMouse = Optional.empty();
+    }
+
+    /** Chamado uma única vez, no turno que encerra a partida. Quem decide o destino é a conta. */
+    private void registrarResultado() {
+        switch (jogo.conta().destino(partida.resumo())) {
+            case RANKING_LOCAL -> registrarVitoria();
+            case SERVIDOR -> enviarResultado();
+            case NENHUM -> {
+                // derrota de convidado: nada é gravado, como na Fase 4
+            }
+        }
+        atualizarBotoes();
+    }
+
+    /** Envia (ou reenvia) o resultado. A resposta chega depois, na thread de desenho. */
+    private void enviarResultado() {
+        if (envio.ocupada()) {
+            return;
+        }
+        jogo.conta().enviarPartida(partida.resumo(), envio.iniciar(this::atualizarBotoes));
+        atualizarBotoes();
     }
 
     private void animarMovimentos() {
@@ -668,7 +722,9 @@ public class TelaPartida extends TelaBase {
         boolean venceu = partida.estado() == EstadoPartida.VITORIA;
         float largura = 400f;
         float x = GRADE_X + (GRADE_LADO - largura) / 2f;
-        painel(x, 184f, largura, 250f);
+        boolean comEnvio = envio.estado() != ChamadaAoServidor.Estado.OCIOSA;
+        // Com envio ao servidor, o painel desce para caber a situação e o "Tentar de novo".
+        painel(x, comEnvio ? 128f : 172f, largura, comEnvio ? 306f : 262f);
         float centro = x + largura / 2f;
 
         SpriteBatch batch = recursos.batch();
@@ -685,8 +741,30 @@ public class TelaPartida extends TelaBase {
             textoCentralizado("Pontuação final: " + partida.pontuacao() + "   |   Entregues: "
                     + partida.missao().passageirosEntregues().size() + " de " + partida.missao().totalPassageiros(),
                     centro, 294f, 0.95f, TEXTO);
+            if (comEnvio) {
+                desenharSituacaoDoEnvio(centro);
+            }
             textoCentralizado(venceu ? "Enter: ver o ranking   |   R: jogar de novo"
-                    : "Enter: voltar ao menu   |   R: jogar de novo", centro, 270f, 0.85f, TEXTO_SECUNDARIO);
+                    : "Enter: voltar ao menu   |   R: jogar de novo", centro, 250f, 0.85f, TEXTO_SECUNDARIO);
         });
+    }
+
+    /** Uma linha com o andamento do envio ao servidor (dentro de {@code textos}). */
+    private void desenharSituacaoDoEnvio(float centro) {
+        switch (envio.estado()) {
+            case CARREGANDO -> textoCentralizado("Enviando resultado ao servidor" + ".".repeat(1 + ((int) (tempo * 3f)) % 3),
+                    centro, 274f, 0.95f, CIANO);
+            case PRONTA -> textoCentralizado("Resultado enviado ao servidor.", centro, 274f, 0.95f, SUCESSO);
+            case FALHOU -> {
+                FalhaServidor falha = envio.falha().orElseThrow();
+                textoCentralizado("Falha ao enviar: " + falha.mensagem(), centro, 274f, 0.85f, ALERTA);
+                if (envio.podeTentarDeNovo()) {
+                    textoCentralizado("T: tentar de novo (a partida só é gravada se o envio der certo)",
+                            centro, 126f, 0.75f, TEXTO_SECUNDARIO);
+                }
+            }
+            default -> {
+            }
+        }
     }
 }
