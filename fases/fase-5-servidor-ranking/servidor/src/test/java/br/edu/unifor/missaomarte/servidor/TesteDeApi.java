@@ -39,4 +39,19 @@ public abstract class TesteDeApi {
     protected ResultActions cadastrar(String nome, String senha) throws Exception {
         return postar("/api/usuarios", Map.of("nome", nome, "senha", senha));
     }
+
+    protected ResultActions entrar(String nome, String senha) throws Exception {
+        return postar("/api/auth/login", Map.of("nome", nome, "senha", senha));
+    }
+
+    /** Cria a conta, entra e devolve o token. */
+    protected String contaComToken(String nome) throws Exception {
+        cadastrar(nome, SENHA);
+        String corpo = entrar(nome, SENHA).andReturn().getResponse().getContentAsString();
+        return json.readTree(corpo).get("token").asText();
+    }
+
+    protected static String bearer(String token) {
+        return "Bearer " + token;
+    }
 }
