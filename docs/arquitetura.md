@@ -199,6 +199,58 @@ sequenceDiagram
     Note over T: render() redesenha o estado a cada quadro,<br/>mas só keyDown muda o estado
 ```
 
+## Fase 5: servidor e ranking global
+
+Dois programas independentes, cada um com o seu build Gradle. O servidor (Spring Boot) não conhece nenhuma classe do jogo; o cliente fala com ele por HTTP através de uma porta da aplicação. Decisões em [ADR-007](adr/ADR-007-servidor-e-token-opaco.md); detalhes em [`fases/fase-5-servidor-ranking/docs/tutorial.md`](../fases/fase-5-servidor-ranking/docs/tutorial.md).
+
+```mermaid
+flowchart LR
+    subgraph cliente["cliente (libGDX)"]
+        Telas["gdx: TelaConta, TelaRankingGlobal,<br/>TelaHistorico, TelaPartida"] --> Conta["application.servidor.ContaDoJogador"]
+        Conta --> Porta{{"ServidorRanking (porta)"}}
+        ServidorHttp["gdx.rede.ServidorHttp<br/>Gdx.net + postRunnable"] -. implementa .-> Porta
+    end
+    ServidorHttp -- "JSON, Authorization: Bearer" --> Interceptador
+    subgraph servidor["servidor (Spring Boot)"]
+        Interceptador["auth.InterceptadorDeToken"] --> Controllers["controllers"]
+        Controllers --> Servicos["serviços: regras"]
+        Servicos --> Repositorios["repositórios JPA"]
+    end
+    Repositorios --> H2[(H2 em arquivo)]
+```
+
+| Camada no cliente | Pode importar | Novidade da Fase 5 |
+| --- | --- | --- |
+| `application.servidor` | `java.*`, `domain`, `application` | porta, conta e tipos de dados; sem `java.net` (o `ArquiteturaTest` confere) |
+| `gdx.rede` | o mesmo do `gdx` | adaptador HTTP e conversão de JSON com o libGDX |
+
+| Pacote no servidor | Responsabilidade |
+| --- | --- |
+| `usuario` | cadastro, nome único, hash BCrypt |
+| `auth` | login, token opaco (hash no banco, 2 h), interceptor, logout |
+| `partida` | registro e histórico do dono do token |
+| `ranking` | melhor vitória por jogador, Top 10 |
+| `erro` | `ProblemDetail` para todas as respostas de erro |
+
+Um fim de partida de quem está conectado:
+
+```mermaid
+sequenceDiagram
+    participant T as TelaPartida
+    participant C as ContaDoJogador
+    participant H as ServidorHttp
+    participant S as Servidor
+    T->>C: destino(resumo)
+    C-->>T: SERVIDOR
+    T->>C: enviarPartida(resumo, resposta)
+    C->>H: enviarPartida(sessao, partida, resposta)
+    H->>S: POST /api/partidas (thread de rede)
+    Note over T: a tela continua desenhando:<br/>"Enviando resultado..."
+    S-->>H: 201
+    H->>T: Gdx.app.postRunnable → resposta.sucesso()
+    Note over T: "Resultado enviado ao servidor."
+```
+
 ## SOLID
 
 | Princípio | Onde | Como | Limite |
@@ -226,7 +278,7 @@ sequenceDiagram
 | Padrão | Classes | Problema resolvido |
 | --- | --- | --- |
 | Strategy (GoF) | `EstrategiaMovimento`, `MovimentoAleatorio`, `Inimigo` | O movimento do inimigo varia sem alterar `Inimigo` ou `Missao`; base da Fase 7 |
-| Repository / Ports and Adapters | `RepositorioRanking` (porta), `RepositorioRankingJson` (adaptador) | A regra do ranking não conhece arquivo; o servidor da Fase 5 será outro adaptador |
+| Repository / Ports and Adapters | `RepositorioRanking` / `RepositorioRankingJson`; `ServidorRanking` / `ServidorHttp` (Fase 5) | A regra não conhece arquivo nem HTTP; os testes usam adaptadores em memória |
 | Fábrica simples | `MissaoFactory` | Concentra a criação do cenário. Não é o Factory Method do GoF: não há subclasses decidindo o produto |
 | Value Object | `Posicao`, `Mapa`, `RegistroRanking`, `ResumoPartida` | Valores imutáveis comparados por conteúdo |
 | Injeção de dependência pelo construtor | `Main` | Um só lugar escolhe implementações concretas; testes injetam falsos (`RepositorioRankingEmMemoria`, `RelogioAjustavel`, `Random` com semente) |
@@ -239,7 +291,7 @@ sequenceDiagram
 | --- | --- | --- |
 | 3 — libGDX (feita) | `domain`, `application` e `infrastructure` inteiros, copiados para `core` | Telas que traduzem tecla → `Comando` (`MapeadorTeclas`) e desenham a partir de `ElementoMapa.tipo()` (`AparenciaElemento`) |
 | 4 — Interface gráfica | `ResultadoTurno.eventos()` | Sons e efeitos disparados por `TipoEvento`, sem duplicar regra na tela |
-| 5 — Servidor | `ResumoPartida` (dados da partida enviada), `RepositorioRanking` (ranking local do modo convidado) | Porta do servidor em `application` e adaptador HTTP no cliente; projeto Spring Boot separado |
+| 5 — Servidor (feita) | `ResumoPartida` (vira `PartidaParaEnvio`), `RepositorioRanking` e `ServicoRanking` (ranking local do convidado, sem mudança) | Porta `ServidorRanking` e `ContaDoJogador` em `application.servidor`, adaptador `ServidorHttp` no `gdx.rede`, projeto Spring Boot separado |
 | 6 — Android | `Comando` | Toque → `Comando` em uma classe testável, como `InterpretadorComandos` |
 | 7 — Evolução | `EstrategiaMovimento` | Nova estratégia de inimigo (ex.: patrulheiro) e testes de regressão com semente fixa |
 

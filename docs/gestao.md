@@ -25,9 +25,9 @@ O texto completo das 15 issues (descrição e critérios de aceite) está em `Is
 | MM-04 | 3 | Introduzir módulos core e desktop com libGDX | 2 | Em revisão: `fases/fase-3-libgdx` |
 | MM-05 | 3 | Conectar a partida à tela e aos controles desktop | 2 | Em revisão: `fases/fase-3-libgdx` (roteiro validado em 02/12; revalidar menu, pausa e entrega após a revisão) |
 | MM-06 | 4 | Sprites, HUD, movimento, colisões e áudio | 2 | Em revisão: `fases/fase-4-interface-grafica` |
-| MM-07 | 5 | API Spring Boot com cadastro, login e persistência | 3 | Backlog |
-| MM-08 | 5 | Histórico e ranking Top 10 | 3 | Backlog |
-| MM-09 | 5 | Integrar autenticação, histórico e ranking no cliente | 3 | Backlog |
+| MM-07 | 5 | API Spring Boot com cadastro, login e persistência | 3 | Em revisão: `fases/fase-5-servidor-ranking/servidor` (BCrypt, token opaco, interceptor, ProblemDetail, testes de API) |
+| MM-08 | 5 | Histórico e ranking Top 10 | 3 | Em revisão: `fases/fase-5-servidor-ranking/servidor` (`/api/partidas/minhas`, `/api/ranking`) |
+| MM-09 | 5 | Integrar autenticação, histórico e ranking no cliente | 3 | Em revisão: `fases/fase-5-servidor-ranking/cliente` (falta o teste manual na janela, ver tutorial seção 8) |
 | MM-10 | 6 | Adicionar launcher Android e gerar APK de depuração | 4 | Backlog |
 | MM-11 | 6 | Adaptar interface e controles para telas sensíveis ao toque | 4 | Backlog |
 | MM-12 | 6 | Validar APK e documentar limitações de dispositivo | 4 | Backlog |
