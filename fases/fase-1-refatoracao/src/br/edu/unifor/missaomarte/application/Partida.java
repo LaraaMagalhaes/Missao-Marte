@@ -24,6 +24,9 @@ import java.util.Optional;
  */
 public class Partida {
 
+    /** Pontos perdidos em cada colisão, além da vida (ADR-006; na Fase 0 a colisão só tirava a vida). */
+    public static final int PENALIDADE_COLISAO = 5;
+
     private final String piloto;
     private final Dificuldade dificuldade;
     private final Missao missao;
@@ -106,6 +109,7 @@ public class Partida {
         }
         Nave nave = missao.nave();
         nave.perderVida();
+        pontuacao -= PENALIDADE_COLISAO;
         if (nave.foiDestruida()) {
             eventos.add(EventoPartida.de(TipoEvento.NAVE_DESTRUIDA));
             encerrar(EstadoPartida.DERROTA);
