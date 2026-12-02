@@ -51,7 +51,7 @@ public class TelaPartida extends TelaBase {
     private final MapeadorTeclas mapeador = new MapeadorTeclas();
     private final TextosEventos textosEventos = new TextosEventos();
 
-    private List<String> mensagens = List.of("Decolagem! Resgate todos e volte à plataforma L.");
+    private List<String> mensagens = List.of("Decolagem! Resgate os passageiros e entregue-os na plataforma L.");
     private Optional<ResultadoVitoria> vitoria = Optional.empty();
     private String avisoRanking = "";
 
@@ -208,24 +208,22 @@ public class TelaPartida extends TelaBase {
 
         texto("MISSÃO MARTE", x, y, 1.5f, DESTAQUE);
         y -= 38f;
+        // A bordo + entregues + na superfície = total (ADR-006): os três aparecem juntos.
         String[] linhas = {
             "Piloto: " + partida.piloto(),
-            "Dificuldade: " + partida.dificuldade().rotulo(),
-            "Mapa: " + missao.mapa().lado() + " x " + missao.mapa().lado(),
-            "",
-            "Vidas: " + nave.vidas() + " de " + Nave.VIDAS_INICIAIS,
-            "Pontos: " + partida.pontuacao(),
+            partida.dificuldade().rotulo() + ", mapa " + missao.mapa().lado() + " x " + missao.mapa().lado(),
+            "Vidas: " + nave.vidas() + " de " + Nave.VIDAS_INICIAIS + "    Pontos: " + partida.pontuacao(),
             "A bordo: " + nave.quantidadeABordo() + "/" + nave.capacidade(),
-            "Restantes: " + missao.passageirosNaSuperficie().size() + " de " + missao.totalPassageiros(),
-            "Movimentos: " + partida.movimentos(),
-            "Tempo: " + partida.duracaoSegundos() + " s"
+            "Entregues: " + missao.passageirosEntregues().size() + "/" + missao.totalPassageiros(),
+            "Na superfície: " + missao.passageirosNaSuperficie().size(),
+            "Movimentos: " + partida.movimentos() + "    Tempo: " + partida.duracaoSegundos() + " s"
         };
         for (String linha : linhas) {
             texto(linha, x, y, 1f, TEXTO);
-            y -= 21f;
+            y -= 20f;
         }
 
-        y -= 12f;
+        y -= 10f;
         texto("Último turno", x, y, 1f, TEXTO_SECUNDARIO);
         y -= 22f;
         for (String mensagem : mensagens) {

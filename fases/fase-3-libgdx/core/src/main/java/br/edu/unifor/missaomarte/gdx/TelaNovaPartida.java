@@ -98,14 +98,17 @@ public class TelaNovaPartida extends TelaBase {
             texto(String.format("Pontos iniciais: %d   Passageiros: %d   Asteroides: %d   Inimigos: %d",
                     dificuldade.pontuacaoInicial(), dificuldade.quantidadePassageiros(),
                     dificuldade.quantidadeAsteroides(), dificuldade.quantidadeInimigos()),
-                    x, 300f, 1f, TEXTO_SECUNDARIO);
+                    x, 302f, 1f, TEXTO_SECUNDARIO);
+            texto(String.format("Capacidade da nave: %d   Viagens até a plataforma: pelo menos %d",
+                    dificuldade.capacidadeNave(), dificuldade.viagensNecessarias()),
+                    x, 282f, 1f, TEXTO_SECUNDARIO);
 
-            texto("Tamanho do mapa", x, 250f, 1f, TEXTO_SECUNDARIO);
+            texto("Tamanho do mapa", x, 240f, 1f, TEXTO_SECUNDARIO);
             texto(String.format("%d   (%d x %d, de %d a %d)", formulario.raio(), mapa.lado(), mapa.lado(),
-                    mapa.minimo(), mapa.maximo()), x, 225f, 1.6f, TEXTO);
+                    mapa.minimo(), mapa.maximo()), x, 215f, 1.6f, TEXTO);
             texto(String.format("Mínimo para %s: %d   Máximo na janela: %d", dificuldade.rotulo(),
                     formulario.raioMinimo(), FormularioNovaPartida.RAIO_MAXIMO_NA_TELA),
-                    x, 190f, 1f, TEXTO_SECUNDARIO);
+                    x, 180f, 1f, TEXTO_SECUNDARIO);
 
             textoCentralizado("Digite o nome   |   Setas esquerda/direita: dificuldade   |   Setas cima/baixo: mapa",
                     centro, 90f, 1f, TEXTO_SECUNDARIO);
