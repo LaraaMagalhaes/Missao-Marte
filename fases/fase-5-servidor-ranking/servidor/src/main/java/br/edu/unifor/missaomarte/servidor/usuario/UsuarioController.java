@@ -1,6 +1,7 @@
 package br.edu.unifor.missaomarte.servidor.usuario;
 
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -24,6 +25,7 @@ public class UsuarioController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @SecurityRequirements
     @Operation(summary = "Cria uma conta (201; 400 se inválido; 409 se o nome já existe)")
     public UsuarioResposta cadastrar(@Valid @RequestBody CadastroRequisicao pedido) {
         return servico.cadastrar(pedido);
