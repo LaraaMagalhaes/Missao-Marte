@@ -1,6 +1,8 @@
 # Fase 1 — Refatoração em camadas
 
-O jogo de console reorganizado em `domain`, `application`, `console` e `infrastructure`, com as mesmas regras da Fase 0. A compilação ainda é manual, com `javac`; o Gradle entra na Fase 2.
+O jogo de console reorganizado em `domain`, `application`, `console` e `infrastructure`. As regras são as da Fase 0, com os ajustes que o enunciado da Fase 1 exige: desembarque na plataforma, vitória por entrega, capacidade por dificuldade e colisão com perda de pontos ([ADR-006](../../docs/adr/ADR-006-entrega-na-base.md)). A compilação ainda é manual, com `javac`; o Gradle entra na Fase 2.
+
+O registro completo da refatoração (problemas, passo a passo, SOLID, GRASP, padrões, diagramas, limitações e o roteiro executado) está em [`docs/tutorial.md`](docs/tutorial.md).
 
 ## Executar
 
@@ -45,12 +47,14 @@ src/br/edu/unifor/missaomarte/
 | Passo | Esperado |
 | --- | --- |
 | Menu: opções 2, 9 e 4 | Ranking vazio, "Opção inválida", saída |
-| Partida em cada dificuldade | Pontos iniciais 30/20/45 e quantidades 4-1-1, 5-2-2, 5-3-3 |
+| Partida em cada dificuldade | Pontos iniciais 30/20/45, quantidades 4-1-1, 5-2-2, 5-3-3 e capacidade 4/3/2 |
 | `c` fora e sobre um passageiro | "Nenhum passageiro nesta posição." / "+N pontos" |
 | Andar contra a borda | A nave não sai, mas perde 1 ponto |
-| Colidir com asteroide | −1 vida, pontos inalterados |
-| Embarcar todos fora de (0,0) | Aviso para voltar à plataforma |
-| Voltar a (0,0) com todos | Vitória, estatísticas e entrada no Top 5 |
+| Colidir com asteroide | −1 vida e −5 pontos |
+| Nave cheia | Aviso para levar os passageiros à plataforma |
+| Voltar a (0,0) com passageiros | Desembarque; "Entregues" aumenta e a nave fica vazia |
+| Todos entregues | Vitória, estatísticas e entrada no Top 5 |
+| Linha de status | A bordo + Entregues + Restantes = total |
 | Ranking e reset | Lista atualizada; reset pede confirmação |
 | `q` e Ctrl+Z/Ctrl+D na partida | Missão abortada sem gravar ranking |
 | Tamanho 1 no difícil | Aviso e mapa ampliado para 2 |
