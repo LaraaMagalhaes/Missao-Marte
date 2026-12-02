@@ -10,6 +10,10 @@ dependencies {
     implementation "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-desktop"
 }
 
+// A pasta assets/ da raiz da fase entra no classpath do desktop: Gdx.files.internal("sprites/...")
+// encontra os arquivos tanto no "run" quanto no jogo empacotado pelo installDist/distZip.
+sourceSets.main.resources.srcDirs += [rootProject.file('assets').path]
+
 application {
     mainClass = 'br.edu.unifor.missaomarte.lwjgl3.LancadorDesktop'
 }
