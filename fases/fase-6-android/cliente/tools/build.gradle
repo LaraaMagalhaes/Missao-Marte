@@ -1,0 +1,9 @@
+// Módulo tools: programas que geram arquivos versionados do projeto. Não entra no jogo.
+
+tasks.register('gerarIcone', JavaExec) {
+    group = 'missao marte'
+    description = 'Desenha o ícone do app por código e grava os PNG em android/src/main/res/mipmap-*.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'br.edu.unifor.missaomarte.tools.GeradorDeIcone'
+    args rootProject.file('android/src/main/res').path
+}

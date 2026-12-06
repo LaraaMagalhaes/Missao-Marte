@@ -7,7 +7,9 @@ ext {
     junitVersion = '5.10.2'
 }
 
-subprojects {
+// Configuração comum dos módulos Java puros (core, lwjgl3, tools). O módulo android usa o plugin
+// do Android, que tem o próprio jeito de compilar, e por isso fica de fora daqui.
+configure(subprojects.findAll { it.name != 'android' }) {
     apply plugin: 'java'
 
     group = 'br.edu.unifor'
