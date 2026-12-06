@@ -57,6 +57,21 @@ public final class FormularioConta {
         return true;
     }
 
+    /**
+     * Troca todo o texto de um campo (caixa de texto do celular, Fase 6), aplicando as mesmas
+     * regras da digitação a cada caractere: o que seria recusado ou passaria do limite é descartado.
+     * O campo em foco não muda.
+     */
+    public void definirTexto(Campo alvo, String texto) {
+        Campo anterior = campo;
+        campo = alvo;
+        (alvo == Campo.NOME ? nome : senha).setLength(0);
+        for (char caractere : (texto == null ? "" : texto).toCharArray()) {
+            digitar(caractere);
+        }
+        campo = anterior;
+    }
+
     public void apagar() {
         StringBuilder alvo = campo == Campo.NOME ? nome : senha;
         if (alvo.length() > 0) {

@@ -56,6 +56,20 @@ public final class FormularioNovaPartida {
         return true;
     }
 
+    /**
+     * Troca o nome inteiro (caixa de texto do celular, Fase 6), com as mesmas regras da digitação
+     * a cada caractere. Não faz nada quando o nome é o da conta conectada.
+     */
+    public void definirNome(String texto) {
+        if (nomeDaConta) {
+            return;
+        }
+        nome.setLength(0);
+        for (char caractere : (texto == null ? "" : texto).toCharArray()) {
+            digitar(caractere);
+        }
+    }
+
     public void apagar() {
         if (!nomeDaConta && nome.length() > 0) {
             nome.deleteCharAt(nome.length() - 1);

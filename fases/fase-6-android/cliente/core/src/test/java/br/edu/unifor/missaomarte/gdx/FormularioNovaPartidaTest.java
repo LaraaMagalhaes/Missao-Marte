@@ -135,6 +135,17 @@ class FormularioNovaPartidaTest {
         assertEquals("Lara", formulario.piloto());
     }
 
+    @Test
+    @DisplayName("definir o nome (caixa do celular) aplica as regras; com conta conectada, nada muda")
+    void definirNome() {
+        formulario.definirNome("  Ana  Clara#   da Silva Souza");
+        assertEquals("Ana Clara da Sil", formulario.nomeDigitado(), "sem '#', sem espaço duplo, até 16");
+
+        formulario.usarNomeDaConta("Lara");
+        formulario.definirNome("Outro");
+        assertEquals("Lara", formulario.piloto());
+    }
+
     private void digitar(String texto) {
         texto.chars().forEach(c -> formulario.digitar((char) c));
     }

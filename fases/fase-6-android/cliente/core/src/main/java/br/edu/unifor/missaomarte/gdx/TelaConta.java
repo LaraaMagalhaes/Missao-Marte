@@ -118,7 +118,7 @@ public class TelaConta extends TelaBase {
             @Override
             public boolean touchDown(int telaX, int telaY, int ponteiro, int botao) {
                 Optional<Campo> campo = botao == Buttons.LEFT ? campoEm(telaX, telaY) : Optional.empty();
-                campo.ifPresent(formulario::focar);
+                campo.ifPresent(TelaConta.this::editar);
                 return campo.isPresent();
             }
         };
@@ -136,6 +136,22 @@ public class TelaConta extends TelaBase {
             return Optional.of(Campo.SENHA);
         }
         return Optional.empty();
+    }
+
+    /**
+     * Toque num campo: foca nele e, no celular, abre a caixa de texto do sistema. Na senha a caixa
+     * usa o teclado de senha e começa vazia: a senha digitada antes nunca é mostrada.
+     */
+    private void editar(Campo campo) {
+        formulario.focar(campo);
+        if (chamada.ocupada()) {
+            return;
+        }
+        boolean senha = campo == Campo.SENHA;
+        pedirTexto(senha ? "Senha" : "Nome da conta", senha ? "" : formulario.nome(), senha, texto -> {
+            formulario.definirTexto(campo, texto);
+            aviso = "";
+        });
     }
 
     private void trocarModo(Modo modo) {

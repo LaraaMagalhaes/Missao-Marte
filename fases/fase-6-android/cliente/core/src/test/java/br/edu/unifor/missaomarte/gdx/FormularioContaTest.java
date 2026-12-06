@@ -82,6 +82,21 @@ class FormularioContaTest {
         assertEquals(Optional.empty(), formulario.problema());
     }
 
+    @Test
+    @DisplayName("definir texto (caixa do celular) aplica as mesmas regras e não muda o foco")
+    void definirTexto() {
+        formulario.definirTexto(Campo.NOME, "Lara Magalhães!_123456789");
+        formulario.definirTexto(Campo.SENHA, "abc\tdef");
+
+        assertEquals("LaraMagalhães_12", formulario.nome(), "sem espaço nem '!', cortado em 16");
+        assertEquals("abcdef", formulario.senha());
+        assertEquals("******", formulario.senhaMascarada());
+        assertEquals(Campo.NOME, formulario.campo());
+
+        formulario.definirTexto(Campo.SENHA, "é".repeat(40));
+        assertEquals(36, formulario.senha().length(), "limite de 72 bytes");
+    }
+
     private void digitar(String texto) {
         for (char caractere : texto.toCharArray()) {
             formulario.digitar(caractere);

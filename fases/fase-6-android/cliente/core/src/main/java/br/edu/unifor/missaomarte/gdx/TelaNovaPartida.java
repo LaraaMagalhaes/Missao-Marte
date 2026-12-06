@@ -12,6 +12,7 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import com.badlogic.gdx.graphics.g2d.TextureRegion;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer.ShapeType;
 import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Vector2;
 import java.util.EnumMap;
 import java.util.Map;
 
@@ -58,6 +59,19 @@ public class TelaNovaPartida extends TelaBase {
             @Override
             public boolean keyTyped(char caractere) {
                 return formulario.digitar(caractere);
+            }
+
+            // Fase 6: no celular, tocar no campo do nome abre a caixa de texto do sistema.
+            @Override
+            public boolean touchDown(int telaX, int telaY, int ponteiro, int botao) {
+                Vector2 mundo = recursos.paraMundo(telaX, telaY);
+                boolean noCampo = mundo.x >= CAMPO_X && mundo.x <= CAMPO_X + CAMPO_LARGURA
+                        && mundo.y >= 418f && mundo.y <= 460f;
+                if (!noCampo || formulario.nomeDaConta()) {
+                    return false;
+                }
+                pedirTexto("Nome do piloto", formulario.nomeDigitado(), false, formulario::definirNome);
+                return true;
             }
 
             @Override
