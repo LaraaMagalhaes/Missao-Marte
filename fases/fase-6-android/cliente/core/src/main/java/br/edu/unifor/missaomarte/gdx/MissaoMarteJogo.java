@@ -3,6 +3,10 @@ package br.edu.unifor.missaomarte.gdx;
 import br.edu.unifor.missaomarte.application.MissaoFactory;
 import br.edu.unifor.missaomarte.application.ranking.ServicoRanking;
 import br.edu.unifor.missaomarte.application.servidor.ContaDoJogador;
+import br.edu.unifor.missaomarte.application.servidor.ServidorEscolhido;
+import br.edu.unifor.missaomarte.application.servidor.TrocaDeServidor;
+import br.edu.unifor.missaomarte.application.servidor.VerificadorDeServidor;
+import br.edu.unifor.missaomarte.gdx.plataforma.PreferenciasLibgdx;
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Preferences;
@@ -28,23 +32,37 @@ import java.util.Objects;
  */
 public class MissaoMarteJogo extends Game {
 
-    private static final String PREFERENCIAS = "missao-marte";
+    private static final String PREFERENCIAS = PreferenciasLibgdx.ARQUIVO;
     private static final String CHAVE_SOM = "som";
 
     private final MissaoFactory fabrica;
     private final ServicoRanking ranking;
     private final Clock relogio;
     private final ContaDoJogador conta;
+    private final ServidorEscolhido servidorEscolhido;
+    private final VerificadorDeServidor verificador;
+    private final TrocaDeServidor trocaDeServidor;
+    private final ModoDeEntrada modo;
 
     private RecursosGraficos recursos;
     private AssetsDoJogo assets;
     private Preferences preferencias;
 
-    public MissaoMarteJogo(MissaoFactory fabrica, ServicoRanking ranking, Clock relogio, ContaDoJogador conta) {
+    /**
+     * @param servidorEscolhido endereço do servidor em uso (Fase 6: configurável no jogo)
+     * @param verificador "Testar conexão" num endereço ainda não salvo
+     * @param modo teclado e mouse, ou toque (desktop com {@code -Dmissaomarte.toque=true} ou celular)
+     */
+    public MissaoMarteJogo(MissaoFactory fabrica, ServicoRanking ranking, Clock relogio, ContaDoJogador conta,
+            ServidorEscolhido servidorEscolhido, VerificadorDeServidor verificador, ModoDeEntrada modo) {
         this.fabrica = Objects.requireNonNull(fabrica, "fabrica");
         this.ranking = Objects.requireNonNull(ranking, "ranking");
         this.relogio = Objects.requireNonNull(relogio, "relogio");
         this.conta = Objects.requireNonNull(conta, "conta");
+        this.servidorEscolhido = Objects.requireNonNull(servidorEscolhido, "servidorEscolhido");
+        this.verificador = Objects.requireNonNull(verificador, "verificador");
+        this.trocaDeServidor = new TrocaDeServidor(servidorEscolhido, conta);
+        this.modo = Objects.requireNonNull(modo, "modo");
     }
 
     @Override
@@ -146,6 +164,22 @@ public class MissaoMarteJogo extends Game {
 
     ContaDoJogador conta() {
         return conta;
+    }
+
+    ServidorEscolhido servidorEscolhido() {
+        return servidorEscolhido;
+    }
+
+    VerificadorDeServidor verificador() {
+        return verificador;
+    }
+
+    TrocaDeServidor trocaDeServidor() {
+        return trocaDeServidor;
+    }
+
+    ModoDeEntrada modo() {
+        return modo;
     }
 
     private void registrar(String metodo, String detalhe) {

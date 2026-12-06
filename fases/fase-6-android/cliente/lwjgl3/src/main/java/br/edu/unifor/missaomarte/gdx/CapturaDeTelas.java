@@ -5,8 +5,10 @@ import br.edu.unifor.missaomarte.application.MissaoFactory;
 import br.edu.unifor.missaomarte.application.ResumoPartida;
 import br.edu.unifor.missaomarte.application.ranking.ServicoRanking;
 import br.edu.unifor.missaomarte.application.servidor.ContaDoJogador;
+import br.edu.unifor.missaomarte.application.servidor.EnderecoServidor;
 import br.edu.unifor.missaomarte.application.servidor.FalhaServidor;
 import br.edu.unifor.missaomarte.application.servidor.RespostaServidor;
+import br.edu.unifor.missaomarte.application.servidor.ServidorEscolhido;
 import br.edu.unifor.missaomarte.application.servidor.Sessao;
 import br.edu.unifor.missaomarte.domain.Dificuldade;
 import br.edu.unifor.missaomarte.gdx.rede.ServidorHttp;
@@ -27,6 +29,7 @@ import java.time.Clock;
 import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Optional;
 import java.util.Random;
 
 /**
@@ -72,7 +75,10 @@ public final class CapturaDeTelas extends MissaoMarteJogo {
         super(new MissaoFactory(sorteio),
                 new ServicoRanking(new RepositorioRankingJson(arquivoRanking), Clock.systemDefaultZone()),
                 Clock.systemDefaultZone(),
-                new ContaDoJogador(servidor));
+                new ContaDoJogador(servidor),
+                new ServidorEscolhido(PreferenciasTemporarias::new, Optional.of(EnderecoServidor.deUrl(endereco))),
+                new ServidorHttp(endereco),
+                Boolean.getBoolean("missaomarte.toque") ? ModoDeEntrada.toqueNoDesktop() : ModoDeEntrada.desktop());
         this.pasta = pasta;
         this.sorteio = sorteio;
         this.endereco = endereco;

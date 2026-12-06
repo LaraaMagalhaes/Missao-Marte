@@ -1,5 +1,6 @@
 package br.edu.unifor.missaomarte.gdx.rede;
 
+import br.edu.unifor.missaomarte.application.servidor.EnderecoServidor;
 import br.edu.unifor.missaomarte.application.servidor.FalhaServidor;
 import br.edu.unifor.missaomarte.application.servidor.LinhaRankingGlobal;
 import br.edu.unifor.missaomarte.application.servidor.PartidaDoHistorico;
@@ -7,6 +8,7 @@ import br.edu.unifor.missaomarte.application.servidor.PartidaParaEnvio;
 import br.edu.unifor.missaomarte.application.servidor.RespostaServidor;
 import br.edu.unifor.missaomarte.application.servidor.ServidorRanking;
 import br.edu.unifor.missaomarte.application.servidor.Sessao;
+import br.edu.unifor.missaomarte.application.servidor.VerificadorDeServidor;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Net.HttpMethods;
 import com.badlogic.gdx.Net.HttpRequest;
@@ -15,6 +17,7 @@ import com.badlogic.gdx.Net.HttpResponseListener;
 import com.badlogic.gdx.net.HttpRequestBuilder;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Supplier;
 
 /**
  * Adaptador HTTP da porta {@link ServidorRanking}, com o {@code Gdx.net} do libGDX (funciona no
@@ -27,55 +30,69 @@ import java.util.Objects;
  *
  * <p>O log registra só método, rota e código HTTP; nunca corpo, senha ou token.
  */
-public final class ServidorHttp implements ServidorRanking {
+public final class ServidorHttp implements ServidorRanking, VerificadorDeServidor {
 
     /** Tempo máximo para conectar e para ler a resposta; depois disso vira "sem conexão". */
     static final int TEMPO_LIMITE_MS = 5_000;
     private static final String TAG = "Servidor";
     private static final int TAMANHO_HISTORICO = 10;
 
-    private final String endereco;
+    /** Consultado a cada chamada: trocar de servidor no jogo vale na hora, sem recriar o adaptador. */
+    private final Supplier<String> endereco;
     private final JsonDoServidor json = new JsonDoServidor();
 
-    /** @param endereco por exemplo {@code http://localhost:8080}, sem barra no final */
+    /** Endereço fixo, por exemplo {@code http://localhost:8080}. */
     public ServidorHttp(String endereco) {
         String limpo = Objects.requireNonNull(endereco, "endereco").strip();
-        this.endereco = limpo.endsWith("/") ? limpo.substring(0, limpo.length() - 1) : limpo;
+        String semBarra = limpo.endsWith("/") ? limpo.substring(0, limpo.length() - 1) : limpo;
+        this.endereco = () -> semBarra;
+    }
+
+    /** Endereço que pode mudar enquanto o jogo roda (Fase 6: a tela "Servidor" troca o endereço). */
+    public ServidorHttp(Supplier<EnderecoServidor> endereco) {
+        Objects.requireNonNull(endereco, "endereco");
+        this.endereco = () -> endereco.get().url();
     }
 
     public String endereco() {
-        return endereco;
+        return endereco.get();
+    }
+
+    /** "Testar conexão": {@code GET /api/saude} num endereço que ainda não foi salvo. */
+    @Override
+    public void verificar(EnderecoServidor alvo, RespostaServidor<Void> resposta) {
+        enviar(alvo.url(), HttpMethods.GET, "/api/saude", null, null, resposta, corpo -> null);
     }
 
     @Override
     public void cadastrar(String nome, String senha, RespostaServidor<String> resposta) {
-        enviar(HttpMethods.POST, "/api/usuarios", null, json.credenciais(nome, senha), resposta, json::lerNomeCadastrado);
+        enviar(endereco.get(), HttpMethods.POST, "/api/usuarios", null, json.credenciais(nome, senha), resposta, json::lerNomeCadastrado);
     }
 
     @Override
     public void entrar(String nome, String senha, RespostaServidor<Sessao> resposta) {
-        enviar(HttpMethods.POST, "/api/auth/login", null, json.credenciais(nome, senha), resposta, json::lerSessao);
+        enviar(endereco.get(), HttpMethods.POST, "/api/auth/login", null, json.credenciais(nome, senha), resposta, json::lerSessao);
     }
 
     @Override
     public void sair(Sessao sessao, RespostaServidor<Void> resposta) {
-        enviar(HttpMethods.POST, "/api/auth/logout", sessao, "", resposta, corpo -> null);
+        enviar(endereco.get(), HttpMethods.POST, "/api/auth/logout", sessao, "", resposta, corpo -> null);
     }
 
     @Override
     public void enviarPartida(Sessao sessao, PartidaParaEnvio partida, RespostaServidor<Void> resposta) {
-        enviar(HttpMethods.POST, "/api/partidas", sessao, json.partida(partida), resposta, corpo -> null);
+        enviar(endereco.get(), HttpMethods.POST, "/api/partidas", sessao, json.partida(partida), resposta, corpo -> null);
     }
 
     @Override
     public void buscarHistorico(Sessao sessao, RespostaServidor<List<PartidaDoHistorico>> resposta) {
-        enviar(HttpMethods.GET, "/api/partidas/minhas?pagina=0&tamanho=" + TAMANHO_HISTORICO, sessao, null, resposta,
+        enviar(endereco.get(), HttpMethods.GET, "/api/partidas/minhas?pagina=0&tamanho=" + TAMANHO_HISTORICO, sessao, null, resposta,
                 json::lerHistorico);
     }
 
     @Override
     public void buscarRanking(Sessao sessao, RespostaServidor<List<LinhaRankingGlobal>> resposta) {
-        enviar(HttpMethods.GET, "/api/ranking", sessao, null, resposta, json::lerRanking);
+        enviar(endereco.get(), HttpMethods.GET, "/api/ranking", sessao, null, resposta, json::lerRanking);
     }
 
     /** Transforma o corpo de uma resposta 2xx no valor esperado; lança IllegalArgumentException se não der. */
@@ -83,11 +100,11 @@ public final class ServidorHttp implements ServidorRanking {
         T ler(String corpo);
     }
 
-    private <T> void enviar(String metodo, String rota, Sessao sessao, String corpo, RespostaServidor<T> resposta,
+    private <T> void enviar(String base, String metodo, String rota, Sessao sessao, String corpo, RespostaServidor<T> resposta,
             Leitura<T> leitura) {
         HttpRequest pedido = new HttpRequestBuilder().newRequest()
                 .method(metodo)
-                .url(endereco + rota)
+                .url(base + rota)
                 .timeout(TEMPO_LIMITE_MS)
                 .header("Accept", "application/json")
                 .build();
