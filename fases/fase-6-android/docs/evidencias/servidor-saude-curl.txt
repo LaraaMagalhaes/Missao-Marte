@@ -1,0 +1,14 @@
+# Servidor iniciado como JAR com variáveis de ambiente (06/12/2026):
+#   MISSAOMARTE_ENDERECO=0.0.0.0  PORT=9090  MISSAOMARTE_DADOS=./build/dados-e4
+#   java -jar build/libs/missao-marte-servidor.jar
+# Log: Tomcat started on port 9090
+
+GET http://localhost:9090/api/saude
+{"status":"ok"}
+-> HTTP 200
+GET http://<IP da máquina na rede local>:9090/api/saude
+{"status":"ok"}
+-> HTTP 200
+GET http://localhost:9090/api/ranking (sem token)
+{"type":"about:blank","title":"Não autorizado","status":401,"detail":"Sessão inválida ou expirada. Entre novamente.","instance":"/api/ranking"}
+-> HTTP 401

@@ -7,7 +7,8 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 /**
  * Tudo em {@code /api/**} exige token, inclusive rotas que ainda não existem; só o cadastro e o
- * login ficam liberados. Protegido por padrão, liberando o que é público, e não o contrário.
+ * login ficam liberados, e a verificação de saúde (Fase 6). Protegido por padrão, liberando o
+ * que é público, e não o contrário.
  */
 @Configuration
 public class ConfiguracaoWeb implements WebMvcConfigurer {
@@ -22,6 +23,6 @@ public class ConfiguracaoWeb implements WebMvcConfigurer {
     public void addInterceptors(InterceptorRegistry registro) {
         registro.addInterceptor(interceptador)
                 .addPathPatterns("/api/**")
-                .excludePathPatterns("/api/usuarios", "/api/auth/login");
+                .excludePathPatterns("/api/usuarios", "/api/auth/login", "/api/saude");
     }
 }

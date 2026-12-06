@@ -1,0 +1,9 @@
+# O que não entra no contexto do docker build: saídas locais e, principalmente, o banco.
+build/
+.gradle/
+bin/
+out/
+dados/
+*.mv.db
+*.trace.db
+*.log

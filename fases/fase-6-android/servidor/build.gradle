@@ -48,6 +48,16 @@ test {
     }
 }
 
+// Fase 6: um só JAR, com nome fixo, para o Dockerfile e os roteiros de publicação não
+// dependerem da versão. O JAR "plain" (sem dependências) não serve para rodar e fica desligado.
+bootJar {
+    archiveFileName = 'missao-marte-servidor.jar'
+}
+
+jar {
+    enabled = false
+}
+
 bootRun {
     // O banco padrão (./dados) fica dentro de servidor/, que é ignorado pelo git.
     workingDir = projectDir
