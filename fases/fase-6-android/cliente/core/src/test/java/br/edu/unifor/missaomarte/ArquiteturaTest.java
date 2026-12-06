@@ -78,6 +78,18 @@ class ArquiteturaTest {
     }
 
     @Test
+    @DisplayName("o core não conhece o Android: nenhuma camada importa android.* (Fase 6)")
+    void coreSemAndroid() {
+        List<String> violacoes = Stream.of("domain", "application", "infrastructure", "gdx")
+                .flatMap(ArquiteturaTest::arquivosJava)
+                .filter(arquivo -> ler(arquivo).lines().anyMatch(linha -> linha.trim().startsWith("import android")))
+                .map(Path::toString)
+                .collect(Collectors.toList());
+
+        assertTrue(violacoes.isEmpty(), "Android dentro do core: " + violacoes);
+    }
+
+    @Test
     @DisplayName("regras não leem teclado nem escrevem no console")
     void entradaESaidaSoNaInterface() {
         List<String> violacoes = Stream.of("domain", "application", "infrastructure")

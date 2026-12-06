@@ -27,7 +27,9 @@ public class RepositorioRankingJson implements RepositorioRanking {
             return List.of();
         }
         try {
-            return JsonRanking.ler(Files.readString(arquivo, StandardCharsets.UTF_8));
+            // readAllBytes + new String, e não Files.readString: o readString (Java 11) não existe
+            // no Android, nem nas versões mais novas (Fase 6, ADR-008).
+            return JsonRanking.ler(new String(Files.readAllBytes(arquivo), StandardCharsets.UTF_8));
         } catch (IOException | IllegalArgumentException e) {
             throw new RankingIndisponivelException("não foi possível ler " + arquivo.getFileName(), e);
         }
@@ -42,7 +44,8 @@ public class RepositorioRankingJson implements RepositorioRanking {
             Path pasta = arquivo.getParent();
             Files.createDirectories(pasta);
             temporario = Files.createTempFile(pasta, "ranking", ".tmp");
-            Files.writeString(temporario, JsonRanking.escrever(registros), StandardCharsets.UTF_8);
+            // Files.write com bytes, e não Files.writeString, pelo mesmo motivo de carregar().
+            Files.write(temporario, JsonRanking.escrever(registros).getBytes(StandardCharsets.UTF_8));
             substituir(temporario);
         } catch (IOException e) {
             throw new RankingIndisponivelException("não foi possível gravar " + arquivo.getFileName(), e);
