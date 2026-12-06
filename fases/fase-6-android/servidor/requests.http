@@ -1,0 +1,76 @@
+### Chamadas de exemplo da API (extensão REST Client do VS Code ou o cliente HTTP do IntelliJ).
+### Suba o servidor antes: .\gradlew.bat bootRun --console=plain
+### A conta abaixo é só de exemplo, para o banco local. Não use uma senha real aqui.
+### O token não fica escrito neste arquivo: ele é lido da resposta do login (@name login).
+
+@servidor = http://localhost:8080
+@nome = Piloto_Teste
+@senha = exemplo-local-123
+
+### 1. Cadastro: 201 (409 se rodar de novo com o mesmo nome)
+POST {{servidor}}/api/usuarios
+Content-Type: application/json
+
+{ "nome": "{{nome}}", "senha": "{{senha}}" }
+
+### 2. Cadastro inválido: 400 com a lista "erros"
+POST {{servidor}}/api/usuarios
+Content-Type: application/json
+
+{ "nome": "ab", "senha": "123" }
+
+### 3. Login com senha errada: 401 "Usuário ou senha inválidos."
+POST {{servidor}}/api/auth/login
+Content-Type: application/json
+
+{ "nome": "{{nome}}", "senha": "senha-errada" }
+
+### 4. Login certo: 200 com o token
+# @name login
+POST {{servidor}}/api/auth/login
+Content-Type: application/json
+
+{ "nome": "{{nome}}", "senha": "{{senha}}" }
+
+### 5. Ranking sem token: 401
+GET {{servidor}}/api/ranking
+
+### 6. Registrar uma vitória: 201
+POST {{servidor}}/api/partidas
+Authorization: Bearer {{login.response.body.token}}
+Content-Type: application/json
+
+{
+  "dificuldade": "MEDIO",
+  "resultado": "VITORIA",
+  "pontuacao": 42,
+  "movimentos": 28,
+  "passageirosEntregues": 5,
+  "duracaoSegundos": 75
+}
+
+### 7. Registrar uma derrota: 201 (entra no histórico, não no ranking)
+POST {{servidor}}/api/partidas
+Authorization: Bearer {{login.response.body.token}}
+Content-Type: application/json
+
+{
+  "dificuldade": "DIFICIL",
+  "resultado": "DERROTA",
+  "pontuacao": 0,
+  "movimentos": 45,
+  "passageirosEntregues": 2,
+  "duracaoSegundos": 60
+}
+
+### 8. Meu histórico (mais recente primeiro)
+GET {{servidor}}/api/partidas/minhas?pagina=0&tamanho=10
+Authorization: Bearer {{login.response.body.token}}
+
+### 9. Ranking global Top 10
+GET {{servidor}}/api/ranking
+Authorization: Bearer {{login.response.body.token}}
+
+### 10. Sair da conta: 204; depois disso o mesmo token recebe 401
+POST {{servidor}}/api/auth/logout
+Authorization: Bearer {{login.response.body.token}}

@@ -1,0 +1,51 @@
+// Módulo lwjgl3: lançador desktop. Junta o core ao backend LWJGL3 e às bibliotecas nativas.
+apply plugin: 'application'
+
+dependencies {
+    implementation project(':core')
+
+    // Backend desktop (janela, OpenGL, teclado) e as bibliotecas nativas de Windows, Linux e macOS.
+    // Mesma versão do core, lida da raiz: versões diferentes de gdx e backend não são compatíveis.
+    implementation "com.badlogicgames.gdx:gdx-backend-lwjgl3:$gdxVersion"
+    implementation "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-desktop"
+}
+
+// A pasta assets/ da raiz da fase entra no classpath do desktop: Gdx.files.internal("sprites/...")
+// encontra os arquivos tanto no "run" quanto no jogo empacotado pelo installDist/distZip.
+sourceSets.main.resources.srcDirs += [rootProject.file('assets').path]
+
+application {
+    mainClass = 'br.edu.unifor.missaomarte.lwjgl3.LancadorDesktop'
+}
+
+run {
+    // O ranking.json é gravado no diretório de trabalho. Sem isto ele iria para lwjgl3/,
+    // e não para a raiz da fase, como nas fases anteriores.
+    workingDir = rootProject.projectDir
+
+    // Repassa -Dmissaomarte.semente, -Dmissaomarte.ranking e -Dmissaomarte.servidor da linha de comando para o jogo.
+    systemProperties System.getProperties().findAll { it.key.toString().startsWith('missaomarte.') }
+
+    // No macOS o GLFW exige que a janela seja criada na primeira thread do processo.
+    if (System.getProperty('os.name').toLowerCase().contains('mac')) {
+        jvmArgs '-XstartOnFirstThread'
+    }
+}
+
+// Ferramenta de evidências: abre o jogo, percorre as telas sozinha e salva capturas PNG em
+// ../docs/evidencias/. Usa semente fixa, ranking local temporário, som desligado e, no modo
+// conectado, o servidor real (que precisa estar no ar com um banco vazio).
+tasks.register('capturarTelas', JavaExec) {
+    group = 'missao marte'
+    description = 'Abre o jogo, percorre as telas (convidado e conectado ao servidor) e salva capturas em ../docs/evidencias/.'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'br.edu.unifor.missaomarte.gdx.CapturaDeTelas'
+    workingDir = rootProject.projectDir
+    // As evidências da Fase 5 ficam em fase-5-servidor-ranking/docs, ao lado das do servidor.
+    args rootProject.file('../docs/evidencias').path
+    // O modo conectado usa o servidor real; -Dmissaomarte.servidor troca o endereço.
+    systemProperties System.getProperties().findAll { it.key.toString().startsWith('missaomarte.') }
+    if (System.getProperty('os.name').toLowerCase().contains('mac')) {
+        jvmArgs '-XstartOnFirstThread'
+    }
+}
