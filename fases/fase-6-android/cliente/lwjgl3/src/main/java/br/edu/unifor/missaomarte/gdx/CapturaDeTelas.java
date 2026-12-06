@@ -12,14 +12,19 @@ import br.edu.unifor.missaomarte.application.servidor.ServidorEscolhido;
 import br.edu.unifor.missaomarte.application.servidor.Sessao;
 import br.edu.unifor.missaomarte.domain.Dificuldade;
 import br.edu.unifor.missaomarte.gdx.rede.ServidorHttp;
+import br.edu.unifor.missaomarte.gdx.toque.AreaDeToque;
+import br.edu.unifor.missaomarte.gdx.toque.ControleDeToque;
+import br.edu.unifor.missaomarte.gdx.toque.LayoutDeToque;
 import br.edu.unifor.missaomarte.infrastructure.ranking.RepositorioRankingJson;
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input.Buttons;
 import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.InputProcessor;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
 import com.badlogic.gdx.graphics.Pixmap;
 import com.badlogic.gdx.graphics.PixmapIO;
+import com.badlogic.gdx.math.Vector3;
 import com.badlogic.gdx.utils.BufferUtils;
 import com.badlogic.gdx.utils.ScreenUtils;
 import java.nio.file.Files;
@@ -95,7 +100,9 @@ public final class CapturaDeTelas extends MissaoMarteJogo {
 
         Lwjgl3ApplicationConfiguration configuracao = new Lwjgl3ApplicationConfiguration();
         configuracao.setTitle("Missão Marte - capturas de tela");
-        configuracao.setWindowedMode(800, 600);
+        // Modo toque: 1200 x 540, a proporção de um celular deitado (mundo estendido, controles à direita).
+        boolean toque = Boolean.getBoolean("missaomarte.toque");
+        configuracao.setWindowedMode(toque ? 1200 : 800, toque ? 540 : 600);
         configuracao.setResizable(false);
         configuracao.useVsync(true);
         configuracao.setForegroundFPS(60);
@@ -109,9 +116,89 @@ public final class CapturaDeTelas extends MissaoMarteJogo {
     }
 
     private void montarRoteiro() {
-        roteiroConvidado();
-        roteiroConectado();
+        if (Boolean.getBoolean("missaomarte.toque")) {
+            roteiroToque();
+        } else {
+            roteiroConvidado();
+            roteiroConectado();
+        }
         passo(10, () -> Gdx.app.exit());
+    }
+
+    /**
+     * Fase 6, modo toque (janela 1200 x 540, a proporção de um celular): a tela "Servidor" com
+     * aviso de HTTP e testes de conexão, e uma partida vencida <b>só com toques</b> nos botões
+     * (menu, dificuldade, mapa, decolar e os controles grandes), pelo mesmo caminho do dedo.
+     */
+    private void roteiroToque() {
+        capturar("t01-menu-toque", 30);
+        tocar(630f + 116f / 2f, 558f + 32f / 2f, 30); // botão "Servidor" do canto do menu
+        capturar("t02-servidor");
+        for (int i = 0; i < 12; i++) {
+            tecla(Keys.BACKSPACE, 1);
+        }
+        digitar("jogo.exemplo.com");
+        capturar("t03-servidor-aviso-http", 10);
+        // Nome que não responde: o teste só falha depois do tempo limite do adaptador (5 s).
+        tecla(Keys.F5, 400);
+        capturar("t04-servidor-teste-falhou");
+        tecla(Keys.F6, 20);
+        tecla(Keys.F5, ESPERA_REDE);
+        capturar("t05-servidor-teste-ok");
+        tecla(Keys.ESCAPE, 30);
+
+        MenuPrincipal menu = MenuPrincipal.convidado();
+        float meioDaOpcao = menu.baseDaFaixa(MenuPrincipal.Opcao.NOVA_MISSAO) + MenuPrincipal.ALTURA_LINHA / 2f;
+        tocar(MenuPrincipal.X + MenuPrincipal.LARGURA / 2f, meioDaOpcao, 30);
+        tocar(130f + 173f / 2f, 354f, 10); // "Fácil"
+        tocar(152f, 220f, 8); // "-": mapa 9 x 9
+        tocar(152f, 220f, 20); // "-": mapa 7 x 7
+        capturar("t06-nova-missao-toque");
+        passo(1, () -> sorteio.setSeed(1));
+        tocar(585f, 121f, 40); // "Decolar!"
+        capturar("t07-partida-toque");
+        for (int i = 0; i < COMANDOS_DA_VITORIA.length(); i++) {
+            tocarControle(controleDoComando(COMANDOS_DA_VITORIA.charAt(i)), QUADROS_ENTRE_TECLAS);
+            if (i == 18) {
+                capturar("t08-partida-tres-a-bordo-toque", 20);
+            }
+        }
+        capturar("t09-vitoria-toque", 45);
+        tocar(365f, 210f, 40); // "Ver ranking"
+        capturar("t10-ranking-toque");
+    }
+
+    private static ControleDeToque controleDoComando(char comando) {
+        return switch (comando) {
+            case 'w' -> ControleDeToque.CIMA;
+            case 'a' -> ControleDeToque.ESQUERDA;
+            case 's' -> ControleDeToque.BAIXO;
+            case 'd' -> ControleDeToque.DIREITA;
+            default -> ControleDeToque.EMBARCAR;
+        };
+    }
+
+    /** Toca no centro de um controle grande, calculado pelo mesmo layout que a partida usa. */
+    private void tocarControle(ControleDeToque controle, int esperarDepois) {
+        passo(esperarDepois, () -> {
+            AreaDeToque area = LayoutDeToque.para(recursos().larguraDoMundo())
+                    .orElseThrow(() -> new IllegalStateException("janela sem área para os controles de toque"))
+                    .area(controle);
+            tocarAgora(area.centroX(), area.centroY());
+        });
+    }
+
+    /** Toque (dedo = botão esquerdo do mouse) num ponto do mundo, convertido para a janela pela câmera atual. */
+    private void tocar(float mundoX, float mundoY, int esperarDepois) {
+        passo(esperarDepois, () -> tocarAgora(mundoX, mundoY));
+    }
+
+    private void tocarAgora(float mundoX, float mundoY) {
+        Vector3 tela = recursos().viewport().project(new Vector3(mundoX, mundoY, 0f));
+        int x = Math.round(tela.x);
+        int y = Gdx.graphics.getHeight() - Math.round(tela.y);
+        entrada().touchDown(x, y, 0, Buttons.LEFT);
+        entrada().touchUp(x, y, 0, Buttons.LEFT);
     }
 
     /** Modo convidado, como na Fase 4 (menu agora com 6 opções). */
