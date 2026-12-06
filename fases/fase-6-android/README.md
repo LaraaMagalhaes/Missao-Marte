@@ -110,5 +110,6 @@ Roteiro completo em [`servidor/DEPLOY.md`](servidor/DEPLOY.md): Wi-Fi local (`MI
 - **Controle Bluetooth não verificado** com um controle real (só o mapeamento, em teste de unidade).
 - **HTTP só no debug**: o release só aceita HTTPS, e não há HTTPS de ponta a ponta sem um provedor ou certificado.
 - **APK de release sem assinatura** e nenhuma publicação na loja; as bibliotecas nativas do libGDX 1.12.1 podem não atender à exigência de páginas de 16 KB da Play Store.
+- **Imagem Docker não gerada**: o `docker build` foi iniciado, mas o motor do Docker caiu por falta de memória nesta máquina (ver o tutorial, seção 6). O servidor foi validado como JAR com as mesmas variáveis.
 - **Publicação na nuvem não feita**; planos gratuitos costumam apagar o banco H2 e dormir sem uso (o primeiro acesso pode passar dos 5 s do jogo).
 - Itens da Fase 5 continuam: pontuação não verificável pelo servidor, sem limite de tentativas de login, sem fila de reenvio.

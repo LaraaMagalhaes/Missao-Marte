@@ -149,6 +149,7 @@ Um contêiner leva o programa e tudo de que ele precisa (aqui, o Java 17), isola
 | A suposição de que só precisaria trocar `List.of`, `isBlank`... | o D8 reescreve esses métodos; o problema real eram outros | verificador no APK: o que quebrava era `Files.readString`/`writeString`, ausentes até no Android 15 |
 | Verificador dizendo "0 problemas" na primeira versão | métodos ausentes da base eram ignorados | passou a acusar "não existe no Android"; teste cobre o caso |
 | Falso positivo em `StringBuilder.setLength` | herdado de classe interna que a base não lista | exceção documentada e testada |
+| `docker build` interrompido duas vezes na etapa das dependências | motor do Docker sem memória (VM de 4 GB num PC de 8 GB com emulador aberto) | registrado como não verificado, com o comando para refazer |
 | Servidor da Fase 6 não subia na 8080 | a porta estava ocupada pelo servidor da Fase 5 do teste manual | validação na porta 8081 (`MISSAOMARTE_PORTA`), sem encerrar o processo da usuária |
 | Teste de conexão capturado antes da resposta | o nome inexistente só falha no tempo limite (5 s) | espera de 400 quadros no roteiro |
 | Parâmetros com espaço e aspas quebravam o `gradlew.bat` no Git Bash | o `cmd` do Windows separa o caminho com espaços | validação testada com `ORG_GRADLE_PROJECT_servidorPadrao` |
@@ -195,7 +196,9 @@ Arquivo completo: [`evidencias/apk-inspecao.txt`](evidencias/apk-inspecao.txt). 
 
 ### Servidor publicável
 
-[`evidencias/servidor-saude-curl.txt`](evidencias/servidor-saude-curl.txt): JAR iniciado com `MISSAOMARTE_ENDERECO=0.0.0.0` e `PORT=9090` respondeu `{"status":"ok"}` por `localhost` e pelo IP da máquina na rede, e `/api/ranking` sem token continuou 401. Docker: ver o fim desta seção.
+[`evidencias/servidor-saude-curl.txt`](evidencias/servidor-saude-curl.txt): JAR iniciado com `MISSAOMARTE_ENDERECO=0.0.0.0` e `PORT=9090` respondeu `{"status":"ok"}` por `localhost` e pelo IP da máquina na rede, e `/api/ranking` sem token continuou 401.
+
+**Docker: iniciado, não concluído.** Com o Docker Desktop 29.8.2 ligado, `docker build -t missao-marte-servidor .` baixou as imagens base (`eclipse-temurin:17-jdk` e `17-jre`, cerca de 4 minutos) e executou as primeiras etapas (cópia do wrapper e do `build.gradle`, retirada do CRLF do `gradlew`). Na etapa que baixa o Gradle e as dependências dentro do contêiner, a conexão com o motor do Docker caiu ("error reading from server: EOF"). Uma segunda tentativa passou de 10 minutos nessa mesma etapa e foi interrompida; em seguida o motor respondeu "500 Internal Server Error". A máquina virtual do Docker tinha 4 GB, num computador de 8 GB que rodava também o emulador e o Gradle. Por isso a imagem **não foi gerada nem executada**; o servidor foi validado como JAR com as mesmas variáveis de ambiente que o Dockerfile usa.
 
 ### Desktop em modo toque
 
@@ -252,6 +255,7 @@ Arquivos do `gdx` alterados e por quê: `RecursosGraficos` (dois viewports e ali
 | Android 8.0 rodando o app | só há emulador API 35 | a compatibilidade foi conferida no APK (`verificarApiMinima` e Lint); para ver rodando, criar um emulador API 26 no Android Studio |
 | Controle Bluetooth | sem controle | parear um controle e usar direcional, A e B na partida |
 | Acesso pelo Wi-Fi a partir de outro aparelho | não houve outro aparelho com rede de dados | seguir o caminho A do `DEPLOY.md` e abrir `/api/saude` no navegador do celular |
+| Imagem Docker gerada e rodando | o motor do Docker caiu durante o build nesta máquina (seção 6) | com o Docker Desktop aberto e só ele rodando: `docker build -t missao-marte-servidor .` e `docker run --rm -p 8080:8080 -v missao-marte-dados:/dados missao-marte-servidor`, depois abrir `http://localhost:8080/api/saude` |
 | Publicação na nuvem | não exigida | caminho B do `DEPLOY.md` |
 | Toque com vários dedos ao mesmo tempo | o `adb input` simula um dedo por vez | a classe de repetição é testada por ponteiro; no aparelho, segurar duas setas |
 
