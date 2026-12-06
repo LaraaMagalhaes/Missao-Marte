@@ -277,7 +277,7 @@ public class TelaMenu extends TelaBase {
         if (confirmando()) {
             formas(ShapeType.Filled, formas -> {
                 formas.setColor(0f, 0f, 0f, 0.6f);
-                formas.rect(0f, 0f, RecursosGraficos.LARGURA, RecursosGraficos.ALTURA);
+                formas.rect(recursos.xVisivel(), 0f, recursos.larguraDoMundo(), RecursosGraficos.ALTURA);
             });
             painel(220f, 236f, 360f, 130f);
             textos(() -> {

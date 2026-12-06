@@ -67,6 +67,8 @@ abstract class TelaBase implements Screen {
     protected float tempo;
 
     private final Botao botaoSom;
+    /** Entrada própria da tela, guardada para receber as teclas equivalentes (Voltar, controle). */
+    private InputProcessor entradaPropria = new InputAdapter();
     private boolean cursorDeMao;
 
     protected TelaBase(MissaoMarteJogo jogo) {
@@ -124,7 +126,17 @@ abstract class TelaBase implements Screen {
     @Override
     public void show() {
         registrar("show");
-        Gdx.input.setInputProcessor(new InputMultiplexer(entradaComum(), criarEntrada()));
+        recursos.alinhar(alinhamento());
+        entradaPropria = criarEntrada();
+        Gdx.input.setInputProcessor(new InputMultiplexer(entradaComum(), entradaPropria));
+    }
+
+    /**
+     * Onde fica o conteúdo de 800 de largura num mundo mais largo (modo toque). Centralizado por
+     * padrão; a partida põe o conteúdo à esquerda para os controles grandes ocuparem a direita.
+     */
+    protected RecursosGraficos.Alinhamento alinhamento() {
+        return RecursosGraficos.Alinhamento.CENTRO;
     }
 
     @Override
@@ -134,7 +146,7 @@ abstract class TelaBase implements Screen {
         ScreenUtils.clear(FUNDO);
         recursos.prepararQuadro();
         recursos.batch().begin();
-        assets.fundo().desenhar(recursos.batch(), RecursosGraficos.LARGURA, RecursosGraficos.ALTURA);
+        assets.fundo().desenhar(recursos.batch(), recursos.xVisivel(), recursos.larguraDoMundo(), RecursosGraficos.ALTURA);
         recursos.batch().end();
         desenhar(delta);
         desenharBotoes();
@@ -206,6 +218,12 @@ abstract class TelaBase implements Screen {
 
             @Override
             public boolean keyDown(int tecla) {
+                // Voltar do Android e botões do controle chegam à tela como as teclas que ela já trata.
+                int equivalente = TeclasEquivalentes.traduzir(tecla);
+                if (equivalente != tecla) {
+                    entradaPropria.keyDown(equivalente);
+                    return true;
+                }
                 if (tecla == Keys.M && atalhoDeSom()) {
                     jogo.alternarSom();
                     return true;
@@ -278,7 +296,8 @@ abstract class TelaBase implements Screen {
         });
     }
 
-    private static Color corDoEstilo(Botao.Estilo estilo) {
+    /** Cor de fundo de cada estilo de botão (também usada nos controles grandes do modo toque). */
+    protected static Color corDoEstilo(Botao.Estilo estilo) {
         return switch (estilo) {
             case PRINCIPAL -> BOTAO_PRINCIPAL;
             case SECUNDARIO -> BOTAO_SECUNDARIO;

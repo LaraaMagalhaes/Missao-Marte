@@ -9,6 +9,7 @@ import br.edu.unifor.missaomarte.application.servidor.VerificadorDeServidor;
 import br.edu.unifor.missaomarte.gdx.plataforma.PreferenciasLibgdx;
 import com.badlogic.gdx.Game;
 import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.Preferences;
 import com.badlogic.gdx.Screen;
 import java.time.Clock;
@@ -70,7 +71,9 @@ public class MissaoMarteJogo extends Game {
         registrar("create", "janela " + Gdx.graphics.getWidth() + "x" + Gdx.graphics.getHeight());
         // Recursos de vídeo e áudio só podem ser criados aqui: no construtor o OpenGL ainda não existe.
         preferencias = Gdx.app.getPreferences(PREFERENCIAS);
-        recursos = new RecursosGraficos();
+        // Android: sem isto, a tecla Voltar fecha o app em vez de chegar ao jogo (vale Esc, ver TeclasEquivalentes).
+        Gdx.input.setCatchKey(Keys.BACK, true);
+        recursos = new RecursosGraficos(modo.toque());
         recursos.ajustar(Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
         assets = new AssetsDoJogo(somInicial());
         registrar("create", "assets carregados");

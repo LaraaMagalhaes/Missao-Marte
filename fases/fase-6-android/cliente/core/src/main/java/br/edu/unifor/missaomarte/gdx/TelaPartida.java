@@ -20,6 +20,11 @@ import br.edu.unifor.missaomarte.domain.Posicao;
 import br.edu.unifor.missaomarte.gdx.Botao.Estilo;
 import br.edu.unifor.missaomarte.gdx.EfeitosVisuais.Efeito;
 import br.edu.unifor.missaomarte.gdx.EfeitosVisuais.Tom;
+import br.edu.unifor.missaomarte.gdx.SonsDaPartida.Som;
+import br.edu.unifor.missaomarte.gdx.toque.AreaDeToque;
+import br.edu.unifor.missaomarte.gdx.toque.ControleDeToque;
+import br.edu.unifor.missaomarte.gdx.toque.LayoutDeToque;
+import br.edu.unifor.missaomarte.gdx.toque.RepeticaoDeToque;
 import com.badlogic.gdx.Input.Buttons;
 import com.badlogic.gdx.Input.Keys;
 import com.badlogic.gdx.InputAdapter;
@@ -107,6 +112,10 @@ public class TelaPartida extends TelaBase {
     /** Envio do resultado ao servidor (só quando conectado). */
     private final ChamadaAoServidor<Void> envio = new ChamadaAoServidor<>();
     private Botao tentarEnviar;
+    /** Controles grandes do modo toque; vazio no desktop e em telas sem sobra à direita (4:3). */
+    private Optional<LayoutDeToque> layoutDeToque = Optional.empty();
+    private float larguraDoLayout = -1f;
+    private final RepeticaoDeToque repeticao = new RepeticaoDeToque();
     private Botao botaoSeta(String nome, float x, float y, Comando comando) {
         Botao botao = new Botao(nome, x, y, 38f, 38f, Estilo.ICONE, () -> jogar(comando));
         controles.add(botoes.adicionar(botao));
@@ -166,7 +175,9 @@ public class TelaPartida extends TelaBase {
     private void atualizarBotoes() {
         boolean encerrada = partida.estado().encerrada();
         boolean pausada = relogio.pausado() && !encerrada;
-        controles.forEach(botao -> botao.habilitado(!encerrada && !pausada));
+        atualizarLayoutDeToque();
+        // Com os controles grandes do modo toque, os pequenos do painel somem (seriam duplicados).
+        controles.forEach(botao -> botao.habilitado(!encerrada && !pausada && layoutDeToque.isEmpty()));
         botoesDaPausa.forEach(botao -> botao.habilitado(pausada));
         // Enquanto o resultado está indo para o servidor, o jogador espera a resposta.
         botoesDoFim.forEach(botao -> botao.habilitado(encerrada && !envio.ocupada()));
@@ -206,15 +217,146 @@ public class TelaPartida extends TelaBase {
 
             @Override
             public boolean touchDown(int telaX, int telaY, int ponteiro, int botao) {
-                if (botao != Buttons.LEFT || !jogando()) {
+                if (botao != Buttons.LEFT) {
                     return false;
                 }
                 Vector2 mundo = recursos.paraMundo(telaX, telaY);
+                Optional<ControleDeToque> controle = layoutDeToque.flatMap(layout -> layout.controleEm(mundo.x, mundo.y));
+                if (controle.isPresent()) {
+                    acionar(controle.get(), ponteiro);
+                    return true;
+                }
+                if (!jogando()) {
+                    return false;
+                }
                 Optional<Posicao> clicada = grade.posicaoEm(mundo.x, mundo.y);
                 clicada.ifPresent(celula ->
                         jogar(CliqueNaGrade.comandoPara(partida.missao().nave().posicao(), celula)));
                 return clicada.isPresent();
             }
+
+            @Override
+            public boolean touchUp(int telaX, int telaY, int ponteiro, int botao) {
+                repeticao.soltar(ponteiro);
+                return false;
+            }
+
+            @Override
+            public boolean touchDragged(int telaX, int telaY, int ponteiro) {
+                // Dedo escorregou para fora da seta: para de repetir, como soltar a tecla.
+                Vector2 mundo = recursos.paraMundo(telaX, telaY);
+                Optional<ControleDeToque> sob = layoutDeToque.flatMap(layout -> layout.controleEm(mundo.x, mundo.y));
+                if (sob.isEmpty() || !repeticao.pressionadoPor(ponteiro, sob.get())) {
+                    repeticao.soltar(ponteiro);
+                }
+                return false;
+            }
+        };
+    }
+
+    // ------------------------------------------------------------------ modo toque
+
+    /** A partida fica à esquerda; a sobra à direita do mundo estendido recebe os controles grandes. */
+    @Override
+    protected RecursosGraficos.Alinhamento alinhamento() {
+        return RecursosGraficos.Alinhamento.ESQUERDA;
+    }
+
+    /** Recalcula o layout só quando a largura do mundo muda (janela redimensionada ou girada). */
+    private void atualizarLayoutDeToque() {
+        float largura = jogo.modo().toque() ? recursos.larguraDoMundo() : RecursosGraficos.LARGURA;
+        if (largura != larguraDoLayout) {
+            larguraDoLayout = largura;
+            layoutDeToque = jogo.modo().toque() ? LayoutDeToque.para(largura) : Optional.empty();
+            repeticao.soltarTodos();
+        }
+    }
+
+    /** Um controle tocado: o mesmo efeito da tecla correspondente. As setas entram na repetição. */
+    private void acionar(ControleDeToque controle, int ponteiro) {
+        assets.tocar(Som.CLIQUE);
+        if (controle == ControleDeToque.SOM) {
+            jogo.alternarSom();
+            return;
+        }
+        if (!jogando()) {
+            return;
+        }
+        if (controle == ControleDeToque.PAUSAR) {
+            pausar();
+            return;
+        }
+        controle.comando().ifPresent(this::jogar);
+        repeticao.pressionar(ponteiro, controle);
+    }
+
+    /** Passos das setas seguradas neste quadro; parado, ninguém repete. */
+    private void repetirSetas(float delta) {
+        if (!jogando()) {
+            repeticao.soltarTodos();
+            return;
+        }
+        for (ControleDeToque controle : repeticao.avancar(delta)) {
+            controle.comando().ifPresent(this::jogar);
+        }
+    }
+
+    private void desenharControlesDeToque(LayoutDeToque layout) {
+        boolean ativo = jogando();
+        formas(ShapeType.Filled, formas -> {
+            for (Map.Entry<ControleDeToque, AreaDeToque> par : layout.areas().entrySet()) {
+                AreaDeToque area = par.getValue();
+                Color cor = new Color(corDoEstilo(estiloDoControle(par.getKey())));
+                if (repeticao.pressionado(par.getKey())) {
+                    cor.add(0.15f, 0.15f, 0.15f, 0f);
+                }
+                if (!ativo && par.getKey() != ControleDeToque.SOM) {
+                    cor.a *= 0.45f;
+                }
+                formas.setColor(0f, 0f, 0f, 0.35f);
+                Pincel.arredondado(formas, area.x() + 3f, area.y() - 4f, area.largura(), area.altura(), 14f);
+                formas.setColor(cor);
+                Pincel.arredondado(formas, area.x(), area.y(), area.largura(), area.altura(), 14f);
+            }
+            formas.setColor(TEXTO);
+            for (ControleDeToque seta : new ControleDeToque[] {
+                ControleDeToque.CIMA, ControleDeToque.ESQUERDA, ControleDeToque.BAIXO, ControleDeToque.DIREITA}) {
+                AreaDeToque area = layout.area(seta);
+                Pincel.seta(formas, area.centroX(), area.centroY(), area.altura() * 0.5f, anguloDaSeta(seta));
+            }
+            AreaDeToque som = layout.area(ControleDeToque.SOM);
+            Pincel.altoFalante(formas, som.centroX() - 8f, som.centroY(), Math.min(34f, som.altura() * 0.5f),
+                    !assets.somLigado());
+        });
+        formas(ShapeType.Line, formas -> {
+            formas.setColor(BORDA_PAINEL);
+            for (AreaDeToque area : layout.areas().values()) {
+                Pincel.contornoArredondado(formas, area.x(), area.y(), area.largura(), area.altura(), 14f);
+            }
+        });
+        textos(() -> {
+            for (ControleDeToque acao : new ControleDeToque[] {
+                ControleDeToque.EMBARCAR, ControleDeToque.PAUSAR, ControleDeToque.ABORTAR}) {
+                AreaDeToque area = layout.area(acao);
+                textoCentralizado(acao.rotulo(), area.centroX(), area.centroY() + 11f, 1.35f, TEXTO);
+            }
+        });
+    }
+
+    private static Botao.Estilo estiloDoControle(ControleDeToque controle) {
+        return switch (controle) {
+            case EMBARCAR -> Botao.Estilo.PRINCIPAL;
+            case ABORTAR -> Botao.Estilo.PERIGO;
+            default -> Botao.Estilo.SECUNDARIO;
+        };
+    }
+
+    private static float anguloDaSeta(ControleDeToque seta) {
+        return switch (seta) {
+            case CIMA -> 90f;
+            case ESQUERDA -> 180f;
+            case BAIXO -> 270f;
+            default -> 0f;
         };
     }
 
@@ -253,6 +395,11 @@ public class TelaPartida extends TelaBase {
         }
         if (tecla == Keys.T && envio.podeTentarDeNovo()) {
             enviarResultado();
+            return true;
+        }
+        if (tecla == Keys.ESCAPE) {
+            // Fase 6: Esc (e a tecla Voltar do Android) no fim da partida volta ao menu.
+            jogo.irPara(new TelaMenu(jogo));
             return true;
         }
         return false;
@@ -425,6 +572,8 @@ public class TelaPartida extends TelaBase {
         recursos.deslocarCamera(0f, 0f);
 
         desenharPainel();
+        repetirSetas(delta);
+        layoutDeToque.ifPresent(this::desenharControlesDeToque);
         if (partida.estado().encerrada()) {
             desenharFimDePartida();
         } else if (relogio.pausado()) {
@@ -679,8 +828,10 @@ public class TelaPartida extends TelaBase {
             if (!avisoRanking.isEmpty()) {
                 textoQuebrado(avisoRanking, x, y, PAINEL_LARGURA - 28f, 0.85f, ALERTA);
             }
-            textoCentralizado("Teclado: W A S D ou setas, C embarca, P pausa   |   Mouse: clique numa célula para "
-                    + "andar, na nave para embarcar", 400f, 22f, 0.78f, TEXTO_SECUNDARIO);
+            textoCentralizado(layoutDeToque.isPresent()
+                    ? "Toque: setas à direita (segure para repetir) ou toque numa célula para andar, na nave para embarcar"
+                    : "Teclado: W A S D ou setas, C embarca, P pausa   |   Mouse: clique numa célula para "
+                            + "andar, na nave para embarcar", 400f, 22f, 0.78f, TEXTO_SECUNDARIO);
         });
     }
 

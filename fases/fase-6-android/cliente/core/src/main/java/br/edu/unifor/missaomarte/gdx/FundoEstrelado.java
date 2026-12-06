@@ -59,18 +59,21 @@ final class FundoEstrelado implements Disposable {
         tempo += delta;
     }
 
-    /** Desenha o fundo cobrindo a área do mundo. Chamar entre {@code batch.begin()} e {@code batch.end()}. */
-    void desenhar(SpriteBatch batch, float largura, float altura) {
+    /**
+     * Desenha o fundo cobrindo a faixa visível do mundo, de {@code x0} até {@code x0 + largura}
+     * (no modo toque o mundo pode ser mais largo que 800). Chamar entre {@code batch.begin()} e {@code batch.end()}.
+     */
+    void desenhar(SpriteBatch batch, float x0, float largura, float altura) {
         for (Camada camada : camadas) {
             float escala = altura / camada.altura();
             float larguraDaFaixa = camada.larguraTotal() * escala;
             float deslocamento = (tempo * camada.velocidade()) % larguraDaFaixa;
             // Desenha a faixa duas vezes, lado a lado, para cobrir a emenda enquanto ela passa.
-            for (float inicio = -deslocamento; inicio < largura; inicio += larguraDaFaixa) {
+            for (float inicio = x0 - deslocamento; inicio < x0 + largura; inicio += larguraDaFaixa) {
                 float x = inicio;
                 for (Texture pedaco : camada.pedacos()) {
                     float larguraDoPedaco = pedaco.getWidth() * escala;
-                    if (x + larguraDoPedaco > 0 && x < largura) {
+                    if (x + larguraDoPedaco > x0 && x < x0 + largura) {
                         batch.draw(pedaco, x, 0f, larguraDoPedaco, altura);
                     }
                     x += larguraDoPedaco;
