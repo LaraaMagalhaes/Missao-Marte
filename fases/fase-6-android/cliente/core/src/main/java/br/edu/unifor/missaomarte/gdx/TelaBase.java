@@ -4,6 +4,8 @@ import br.edu.unifor.missaomarte.gdx.SonsDaPartida.Som;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input.Buttons;
 import com.badlogic.gdx.Input.Keys;
+import com.badlogic.gdx.Input.OnscreenKeyboardType;
+import com.badlogic.gdx.Input.TextInputListener;
 import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.InputMultiplexer;
 import com.badlogic.gdx.InputProcessor;
@@ -90,6 +92,31 @@ abstract class TelaBase implements Screen {
      */
     protected boolean atalhoDeSom() {
         return true;
+    }
+
+    /**
+     * Celular (Fase 6): abre a caixa de digitação do sistema para um campo de texto. No desktop
+     * não faz nada, porque o teclado físico já digita no campo.
+     *
+     * <p>A caixa responde em outra thread (a do Android); o texto volta à thread do jogo com
+     * {@code postRunnable} antes de mexer no formulário. Para senha, a caixa usa o teclado de
+     * senha (mascarado) e começa vazia: o valor atual nunca é mostrado.
+     */
+    protected void pedirTexto(String titulo, String atual, boolean senha, Consumer<String> aoConfirmar) {
+        if (!jogo.modo().tecladoNativo()) {
+            return;
+        }
+        Gdx.input.getTextInput(new TextInputListener() {
+            @Override
+            public void input(String texto) {
+                Gdx.app.postRunnable(() -> aoConfirmar.accept(texto));
+            }
+
+            @Override
+            public void canceled() {
+                // nada muda
+            }
+        }, titulo, senha ? "" : atual, "", senha ? OnscreenKeyboardType.Password : OnscreenKeyboardType.Default);
     }
 
     // ------------------------------------------------------------------ ciclo de vida

@@ -47,6 +47,8 @@ public class TelaMenu extends TelaBase {
         menu = jogo.conta().conectado() ? MenuPrincipal.conectado() : MenuPrincipal.convidado();
         confirmar = botoes.adicionar(new Botao("Sim, apagar", 250f, 252f, 140f, 42f, Estilo.PERIGO, this::limparRanking));
         cancelar = botoes.adicionar(new Botao("Cancelar", 410f, 252f, 140f, 42f, Estilo.SECUNDARIO, this::cancelarLimpeza));
+        // Fase 6: configuração do servidor, no canto, ao lado do botão de som (ou F3).
+        botoes.adicionar(new Botao("Servidor", 630f, 558f, 116f, 32f, Estilo.SECUNDARIO, this::abrirServidor));
         mostrarConfirmacao(false);
         if (!jogo.conta().conectado()) {
             carregarRecorde();
@@ -123,6 +125,9 @@ public class TelaMenu extends TelaBase {
                 assets.tocar(Som.CLIQUE);
                 executar(menu.selecionada());
                 return true;
+            case Keys.F3:
+                abrirServidor();
+                return true;
             case Keys.ESCAPE:
                 jogo.sair();
                 return true;
@@ -171,6 +176,10 @@ public class TelaMenu extends TelaBase {
             }
             case SAIR -> jogo.sair();
         }
+    }
+
+    private void abrirServidor() {
+        jogo.irPara(new TelaServidor(jogo, () -> jogo.irPara(new TelaMenu(jogo))));
     }
 
     private boolean confirmarPorTecla(int tecla) {

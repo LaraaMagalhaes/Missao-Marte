@@ -47,6 +47,14 @@ public class TelaConta extends TelaBase {
         botoes.adicionar(new Botao("Voltar", CAMPO_X, 178f, 160f, 46f, Estilo.SECUNDARIO, this::voltar));
         confirmar = botoes.adicionar(new Botao("Entrar", CAMPO_X + CAMPO_LARGURA - 180f, 178f, 180f, 46f,
                 Estilo.PRINCIPAL, this::enviar));
+        // Fase 6: escolher o servidor antes de entrar (ou F3).
+        botoes.adicionar(new Botao("Servidor", 630f, 558f, 116f, 32f, Estilo.SECUNDARIO, this::abrirServidor));
+    }
+
+    private void abrirServidor() {
+        if (!chamada.ocupada()) {
+            jogo.irPara(new TelaServidor(jogo, () -> jogo.irPara(new TelaConta(jogo))));
+        }
     }
 
     @Override
@@ -88,6 +96,9 @@ public class TelaConta extends TelaBase {
                     case Keys.ENTER:
                     case Keys.NUMPAD_ENTER:
                         enviar();
+                        return true;
+                    case Keys.F3:
+                        abrirServidor();
                         return true;
                     case Keys.ESCAPE:
                         voltar();
