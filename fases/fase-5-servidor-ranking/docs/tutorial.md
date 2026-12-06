@@ -258,14 +258,15 @@ git status da pasta fase-4-interface-grafica: sem alterações
 
 Arquivos do `gdx` alterados e por quê: `MissaoMarteJogo` (recebe a conta), `MenuPrincipal` e `TelaMenu` (opções por modo), `TelaNovaPartida` e `FormularioNovaPartida` (nome da conta), `TelaPartida` (destino do resultado e envio), `TelaBase` (desligar o atalho `M` na tela de conta), `TelaRanking` (título "local"). No `lwjgl3`: `LancadorDesktop` (adaptador e endereço), `CapturaDeTelas` (roteiro) e `build.gradle` (propriedades e pasta das capturas).
 
-## 8. O que não foi verificado (pendente)
+## 8. Teste manual e o que não foi verificado
+
+**Teste manual (06/12/2026, feito pela equipe):** com servidor e jogo em dois terminais, foi seguido o roteiro de 11 passos: convidado com ranking local; criar conta pelo mouse (abas, campos e botões); vitória enviada e ranking global; derrota e histórico; servidor parado com Ctrl+C no meio do uso, mensagem de falha e "Tentar de novo"; servidor religado e reenvio; sair da conta e senha errada; segundo jogador no ranking; jogo aberto sem servidor em modo convidado; Swagger no navegador (login, Authorize e ranking). Resultado relatado: tudo conforme o esperado.
+
+Continua sem verificação:
 
 | Item | Motivo |
 | --- | --- |
-| Jogar à mão, com teclado e mouse, na janela, com o servidor no ar | as telas foram percorridas pela ferramenta de capturas (entrada simulada no mesmo processador); cliques do mouse nas telas novas (abas, campos, "Tentar de novo") não foram exercitados por uma pessoa |
-| Parar o processo do servidor no meio de uma partida | a falha foi produzida com um endereço sem servidor (mesma exceção); parar o `bootRun` de verdade fica para o teste manual |
-| Swagger UI aberto no navegador | testado o redirecionamento (302) e o `/v3/api-docs`; a página em si não foi aberta |
-| `requests.http` executado no VS Code ou no IntelliJ | as mesmas chamadas foram feitas com `curl` |
+| `requests.http` executado no VS Code ou no IntelliJ | as mesmas chamadas foram feitas com `curl` e pelo Swagger |
 | Token vencendo depois de 2 horas reais | o vencimento foi testado gravando um token já vencido |
 
 ## 9. Limitações e próximos passos
