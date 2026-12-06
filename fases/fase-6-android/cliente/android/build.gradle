@@ -11,6 +11,17 @@ repositories {
     mavenCentral()
 }
 
+// Endereço padrão do servidor embutido no app (o jogador pode trocar na tela "Servidor").
+// Padrão: o computador visto de dentro do emulador. Celular no Wi-Fi: -PservidorPadrao=http://<IP do PC>:8080.
+// O valor vira uma constante Java (BuildConfig), então é validado ANTES: só protocolo, máquina e porta,
+// sem aspas, barras invertidas, espaços, caminho ou usuário. Valor fora do formato derruba o build.
+def servidorPadrao = (project.findProperty('servidorPadrao') ?: 'http://10.0.2.2:8080').toString().trim()
+def formatoDoServidor = ~/^https?:\/\/[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?(:(\d{1,5}))?\/?$/
+def partesDoServidor = servidorPadrao =~ formatoDoServidor
+if (!partesDoServidor.matches() || (partesDoServidor.group(3) != null && (partesDoServidor.group(3) as int) !in 1..65535)) {
+    throw new GradleException("servidorPadrao inválido: '${servidorPadrao}'. Use http://máquina:porta ou https://máquina.")
+}
+
 android {
     namespace 'br.edu.unifor.missaomarte.android'
     compileSdk 35
@@ -22,6 +33,24 @@ android {
         targetSdk 35
         versionCode 1
         versionName '1.0'
+        buildConfigField 'String', 'SERVIDOR_PADRAO', "\"${servidorPadrao}\""
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    buildTypes {
+        debug {
+            // Desde o Android 9, HTTP sem criptografia é bloqueado por padrão. O APK de teste libera,
+            // para falar com o servidor do computador (emulador, Wi-Fi da casa, adb reverse).
+            manifestPlaceholders = [trafegoSemCriptografia: 'true']
+        }
+        release {
+            // O APK publicado só fala HTTPS.
+            manifestPlaceholders = [trafegoSemCriptografia: 'false']
+            minifyEnabled false
+        }
     }
 
     compileOptions {

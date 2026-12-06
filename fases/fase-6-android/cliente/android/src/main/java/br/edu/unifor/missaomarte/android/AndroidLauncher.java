@@ -27,18 +27,16 @@ import java.util.Random;
  */
 public class AndroidLauncher extends AndroidApplication {
 
-    /** No emulador, 10.0.2.2 é o computador onde ele roda (onde está o servidor). */
-    private static final String SERVIDOR_PADRAO = "http://10.0.2.2:8080";
-
     @Override
     protected void onCreate(Bundle estadoSalvo) {
         super.onCreate(estadoSalvo);
         Clock relogio = Clock.systemDefaultZone();
         Path arquivoRanking = getFilesDir().toPath().resolve("ranking.json");
 
-        // O endereço salvo no jogo (tela "Servidor") vale mais que o padrão embutido no APK.
+        // O endereço salvo no jogo (tela "Servidor") vale mais que o padrão embutido no APK, que vem
+        // de -PservidorPadrao no build (por omissão, http://10.0.2.2:8080: o computador, visto do emulador).
         ServidorEscolhido servidor = new ServidorEscolhido(PreferenciasLibgdx.doJogo(),
-                Optional.of(EnderecoServidor.deUrl(SERVIDOR_PADRAO)));
+                Optional.of(EnderecoServidor.deUrl(BuildConfig.SERVIDOR_PADRAO)));
         ServidorHttp http = new ServidorHttp(servidor::atual);
 
         MissaoMarteJogo jogo = new MissaoMarteJogo(
