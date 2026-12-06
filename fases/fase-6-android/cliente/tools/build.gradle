@@ -7,3 +7,17 @@ tasks.register('gerarIcone', JavaExec) {
     mainClass = 'br.edu.unifor.missaomarte.tools.GeradorDeIcone'
     args rootProject.file('android/src/main/res').path
 }
+
+dependencies {
+    testImplementation platform("org.junit:junit-bom:$junitVersion")
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+}

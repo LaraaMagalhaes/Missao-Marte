@@ -77,3 +77,19 @@ def extrairNativas = tasks.register('extrairNativas') {
 tasks.matching { it.name == 'preBuild' }.configureEach {
     dependsOn extrairNativas
 }
+
+// Confere no APK já compilado se algum método do Java usado pelo jogo não existe no Android
+// mínimo (minSdk). Falha o build se achar. Ver VerificadorDeApiAndroid, no módulo tools.
+evaluationDependsOn(':tools')
+
+tasks.register('verificarApiMinima', JavaExec) {
+    group = 'missao marte'
+    description = 'Procura no APK de debug chamadas a métodos do Java ausentes na API mínima do Android.'
+    dependsOn 'assembleDebug'
+    classpath = project(':tools').sourceSets.main.runtimeClasspath
+    mainClass = 'br.edu.unifor.missaomarte.tools.VerificadorDeApiAndroid'
+    args android.sdkDirectory.path,
+            layout.buildDirectory.file('outputs/apk/debug/android-debug.apk').get().asFile.path,
+            android.defaultConfig.minSdk.toString(),
+            android.compileSdk.toString()
+}
