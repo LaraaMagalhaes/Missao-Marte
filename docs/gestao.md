@@ -28,9 +28,9 @@ O texto completo das 15 issues (descrição e critérios de aceite) está em `Is
 | MM-07 | 5 | API Spring Boot com cadastro, login e persistência | 3 | Em revisão: `fases/fase-5-servidor-ranking/servidor` (BCrypt, token opaco, interceptor, ProblemDetail, testes de API) |
 | MM-08 | 5 | Histórico e ranking Top 10 | 3 | Em revisão: `fases/fase-5-servidor-ranking/servidor` (`/api/partidas/minhas`, `/api/ranking`) |
 | MM-09 | 5 | Integrar autenticação, histórico e ranking no cliente | 3 | Em revisão: `fases/fase-5-servidor-ranking/cliente` (teste manual feito em 06/12, ver tutorial seção 8) |
-| MM-10 | 6 | Adicionar launcher Android e gerar APK de depuração | 4 | Backlog |
-| MM-11 | 6 | Adaptar interface e controles para telas sensíveis ao toque | 4 | Backlog |
-| MM-12 | 6 | Validar APK e documentar limitações de dispositivo | 4 | Backlog |
+| MM-10 | 6 | Adicionar launcher Android e gerar APK de depuração | 4 | Em revisão: `fases/fase-6-android/cliente/android` (APK de debug no emulador API 35) |
+| MM-11 | 6 | Adaptar interface e controles para telas sensíveis ao toque | 4 | Em revisão: modo toque, ExtendViewport, controles grandes, Voltar, caixa de texto |
+| MM-12 | 6 | Validar APK e documentar limitações de dispositivo | 4 | Em revisão: emulador validado; celular real e controle Bluetooth não verificados (tutorial seção 7) |
 | MM-13 | 7 | Definir melhoria, arquitetura e critérios de aceite | 4 | Backlog |
 | MM-14 | 7 | Implementar melhoria com testes de regressão | 4 | Backlog |
 | MM-15 | 7 | Documentar arquitetura, testes e demonstração final | 5 | Backlog |

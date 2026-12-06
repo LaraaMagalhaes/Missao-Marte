@@ -251,6 +251,33 @@ sequenceDiagram
     Note over T: "Resultado enviado ao servidor."
 ```
 
+## Fase 6: Android e servidor configurável
+
+O mesmo `core` passa a ter dois lançadores, e o cliente ganha os módulos `android` (só com Android SDK) e `tools`. Decisões em [ADR-008](adr/ADR-008-android-toque-e-servidor-configuravel.md); detalhes em [`fases/fase-6-android/docs/tutorial.md`](../fases/fase-6-android/docs/tutorial.md).
+
+```mermaid
+flowchart TB
+    LancadorDesktop["lwjgl3: LancadorDesktop<br/>ModoDeEntrada.desktop() ou toqueNoDesktop()"] --> Jogo
+    AndroidLauncher["android: AndroidLauncher<br/>ModoDeEntrada.celular(), BuildConfig.SERVIDOR_PADRAO"] --> Jogo
+    subgraph core
+        Jogo["gdx.MissaoMarteJogo"] --> Telas["telas: TelaPartida + gdx.toque,<br/>TelaServidor, TelaConta..."]
+        Telas --> Troca["application.servidor.TrocaDeServidor"]
+        Troca --> Escolhido["ServidorEscolhido<br/>(salvo > padrão > localhost)"]
+        Troca --> Conta["ContaDoJogador"]
+        Escolhido --> Prefs{{"PreferenciasDeTexto"}}
+        PreferenciasLibgdx -. implementa .-> Prefs
+        ServidorHttp["gdx.rede.ServidorHttp"] -. "lê o endereço a cada chamada" .-> Escolhido
+    end
+```
+
+| Camada | Pode importar | Novidade |
+| --- | --- | --- |
+| `domain`, `application`, `infrastructure`, `gdx` | o mesmo de antes | nenhuma importa `android.*` (`ArquiteturaTest`) |
+| `android` | tudo | só o `AndroidLauncher`: a plataforma escolhe as implementações |
+| `tools` | Java | gerador de ícone e verificador de APIs do APK, fora do jogo |
+
+O que muda por plataforma fica no lançador (pasta do ranking local, servidor padrão, modo de entrada); o que muda por tela fica em classes puras testadas (`LayoutDeToque`, `RepeticaoDeToque`, `TeclasEquivalentes`, `FormularioServidor`).
+
 ## SOLID
 
 | Princípio | Onde | Como | Limite |
@@ -292,7 +319,7 @@ sequenceDiagram
 | 3 — libGDX (feita) | `domain`, `application` e `infrastructure` inteiros, copiados para `core` | Telas que traduzem tecla → `Comando` (`MapeadorTeclas`) e desenham a partir de `ElementoMapa.tipo()` (`AparenciaElemento`) |
 | 4 — Interface gráfica | `ResultadoTurno.eventos()` | Sons e efeitos disparados por `TipoEvento`, sem duplicar regra na tela |
 | 5 — Servidor (feita) | `ResumoPartida` (vira `PartidaParaEnvio`), `RepositorioRanking` e `ServicoRanking` (ranking local do convidado, sem mudança) | Porta `ServidorRanking` e `ContaDoJogador` em `application.servidor`, adaptador `ServidorHttp` no `gdx.rede`, projeto Spring Boot separado |
-| 6 — Android | `Comando` | Toque → `Comando` em uma classe testável, como `InterpretadorComandos` |
+| 6 — Android (feita) | `Comando`, `Botao`/`PainelDeBotoes`, `CliqueNaGrade`, porta `ServidorRanking` | Lançador Android; `ControleDeToque` → `Comando` em classes puras; `ServidorEscolhido` e `PreferenciasDeTexto` para o endereço do servidor |
 | 7 — Evolução | `EstrategiaMovimento` | Nova estratégia de inimigo (ex.: patrulheiro) e testes de regressão com semente fixa |
 
 ## Limitações conhecidas

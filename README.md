@@ -14,7 +14,7 @@ Cada fase fica na própria pasta e nunca é alterada depois de concluída: a fas
 | 3 — libGDX | [`fases/fase-3-libgdx`](fases/fase-3-libgdx) | Janela libGDX com módulos `core` e `lwjgl3`, cinco telas, menu por setas e mouse, pausa, "Como jogar", 137 testes e [tutorial](fases/fase-3-libgdx/docs/tutorial.md) | Em revisão (revalidar na janela após a revisão de 02/12) |
 | 4 — Interface gráfica | [`fases/fase-4-interface-grafica`](fases/fase-4-interface-grafica) | Sprites da equipe, animações, efeitos, sons, HUD, interface toda clicável, 173 testes, [tutorial](fases/fase-4-interface-grafica/docs/tutorial.md) e [capturas](fases/fase-4-interface-grafica/docs/evidencias) | Em revisão |
 | 5 — Servidor e ranking | [`fases/fase-5-servidor-ranking`](fases/fase-5-servidor-ranking) | `servidor/` Spring Boot 3.5 (contas, token opaco, partidas, Top 10 global, 26 testes de API) e `cliente/` libGDX com modos convidado e conectado (206 testes), [tutorial](fases/fase-5-servidor-ranking/docs/tutorial.md), [ADR-007](docs/adr/ADR-007-servidor-e-token-opaco.md) e [capturas](fases/fase-5-servidor-ranking/docs/evidencias) | Em revisão (teste manual feito em 06/12) |
-| 6 — Android | `fases/fase-6-android` | Módulo Android, toque, servidor configurável | A fazer |
+| 6 — Android | [`fases/fase-6-android`](fases/fase-6-android) | Módulo `android` (condicional ao SDK) sobre o mesmo `core`, modo toque com controles grandes, servidor configurável no jogo, servidor com `/api/saude`, Dockerfile e [DEPLOY](fases/fase-6-android/servidor/DEPLOY.md); 259 testes no cliente e 27 no servidor; [tutorial](fases/fase-6-android/docs/tutorial.md), [ADR-008](docs/adr/ADR-008-android-toque-e-servidor-configuravel.md) e [capturas](fases/fase-6-android/docs/evidencias) | Em revisão (validado no emulador; celular real não verificado) |
 | 7 — Evolução livre | `fases/fase-7-evolucao` | Melhoria própria com testes | A fazer |
 
 ## Requisitos
@@ -22,26 +22,31 @@ Cada fase fica na própria pasta e nunca é alterada depois de concluída: a fas
 - JDK 17 (`java -version` deve mostrar 17). O Gradle 8.7 do wrapper roda com JDK 17 a 21.
 - Git.
 - Não é preciso instalar o Gradle: o wrapper (`gradlew`) baixa a versão certa na primeira execução.
-- Não é preciso instalar banco de dados: o servidor da Fase 5 usa H2 em arquivo (pasta `dados/`, ignorada pelo git).
+- Não é preciso instalar banco de dados: o servidor (Fases 5 e 6) usa H2 em arquivo (pasta `dados/`, ignorada pelo git).
+- Só para o Android (Fase 6): Android SDK com a plataforma 35, informado em `cliente/local.properties` (`sdk.dir=...`, não versionado) ou em `ANDROID_HOME`, e um emulador ou celular com depuração USB.
 
 ## Como executar
 
-Fase 5 (versão atual: jogo e servidor), em dois terminais.
+Fase 6 (versão atual: desktop, Android e servidor), em dois terminais.
 
-Terminal 1, a partir de `fases/fase-5-servidor-ranking/servidor`:
+Terminal 1, a partir de `fases/fase-6-android/servidor`:
 
 ```powershell
 .\gradlew.bat bootRun --console=plain   # API em http://localhost:8080
 ```
 
-Terminal 2, a partir de `fases/fase-5-servidor-ranking/cliente`:
+Terminal 2, a partir de `fases/fase-6-android/cliente`:
 
 ```powershell
-.\gradlew.bat clean build                   # compila e roda os testes
-.\gradlew.bat :lwjgl3:run --console=plain   # abre a janela do jogo
+.\gradlew.bat clean build                                          # compila e roda os testes
+.\gradlew.bat :lwjgl3:run --console=plain                          # abre a janela do jogo
+.\gradlew.bat :lwjgl3:run -Dmissaomarte.toque=true --console=plain # modo toque, com o mouse
+.\gradlew.bat :android:assembleDebug                               # APK (precisa do Android SDK)
 ```
 
-Sem o servidor, o jogo funciona em modo convidado, como na Fase 4. Detalhes no [README da Fase 5](fases/fase-5-servidor-ranking/README.md).
+Sem o servidor, o jogo funciona em modo convidado; sem o Android SDK, o módulo `android` fica de fora e o desktop compila normalmente. Detalhes no [README da Fase 6](fases/fase-6-android/README.md).
+
+Fase 5 (jogo e servidor, só desktop): os mesmos comandos, nas pastas de `fases/fase-5-servidor-ranking`.
 
 Fase 3 e 4 (janela gráfica, sem servidor), a partir da pasta da fase:
 

@@ -1,0 +1,40 @@
+# Inspeção do APK da Fase 6 (06/12/2026), gerada com aapt2 (build-tools 34.0.0) e unzip
+
+## aapt2 dump badging (debug)
+package: name='br.edu.unifor.missaomarte' versionCode='1' versionName='1.0' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+sdkVersion:'26'
+targetSdkVersion:'35'
+uses-permission: name='android.permission.INTERNET'
+application-label:'Missão Marte'
+application-icon-480:'res/mipmap-xxhdpi-v4/ic_launcher.png'
+launchable-activity: name='br.edu.unifor.missaomarte.android.AndroidLauncher'  label='' icon=''
+native-code: 'arm64-v8a' 'armeabi-v7a' 'x86' 'x86_64'
+
+## Bibliotecas nativas e assets dentro do APK de debug
+lib/arm64-v8a/libgdx.so
+lib/armeabi-v7a/libgdx.so
+lib/x86/libgdx.so
+lib/x86_64/libgdx.so
+assets: 21 arquivos (sons sprites ui )
+ícone: 5 arquivos ic_launcher (mdpi a xxxhdpi)
+
+## usesCleartextTraffic
+debug:   true
+release: false
+
+## gradlew :android:verificarApiMinima
+Chamadas ao Java conferidas no APK: 13091 (mínimo: API 26)
+Nenhum método acima da API 26 ou inexistente no Android.
+
+## Android Lint (lintDebug)
+0 errors, 2 warnings
+avisos: DiscouragedApi (screenOrientation fixo), DataExtractionRules (allowBackup sem regras de extração)
+
+## -PservidorPadrao (passado como ORG_GRADLE_PROJECT_servidorPadrao)
+http://ok";System.exit(0);"  -> build falha: servidorPadrao inválido
+http://a b                   -> build falha: servidorPadrao inválido
+http://x/a@b                 -> build falha: servidorPadrao inválido
+http://exemplo.com:99999     -> build falha: servidorPadrao inválido
+http://192.168.0.5:8080      -> BuildConfig.SERVIDOR_PADRAO = "http://192.168.0.5:8080"
+https://jogo.exemplo.com     -> BuildConfig.SERVIDOR_PADRAO = "https://jogo.exemplo.com"
+(sem o parâmetro)            -> BuildConfig.SERVIDOR_PADRAO = "http://10.0.2.2:8080"
