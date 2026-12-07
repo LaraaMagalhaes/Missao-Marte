@@ -3,11 +3,13 @@ package br.edu.unifor.missaomarte.application;
 import br.edu.unifor.missaomarte.domain.Asteroide;
 import br.edu.unifor.missaomarte.domain.Astronauta;
 import br.edu.unifor.missaomarte.domain.Dificuldade;
+import br.edu.unifor.missaomarte.domain.Direcao;
 import br.edu.unifor.missaomarte.domain.Engenheiro;
 import br.edu.unifor.missaomarte.domain.Inimigo;
 import br.edu.unifor.missaomarte.domain.Mapa;
 import br.edu.unifor.missaomarte.domain.Missao;
 import br.edu.unifor.missaomarte.domain.MovimentoAleatorio;
+import br.edu.unifor.missaomarte.domain.MovimentoPatrulha;
 import br.edu.unifor.missaomarte.domain.Nave;
 import br.edu.unifor.missaomarte.domain.Passageiro;
 import br.edu.unifor.missaomarte.domain.Posicao;
@@ -35,6 +37,9 @@ public class MissaoFactory {
             posicao -> new Professor("Dr. Lima", posicao),
             posicao -> new Engenheiro("Eng. Carlos", posicao),
             posicao -> new Astronauta("Ast. Maria", posicao));
+
+    /** Fase 7 (melhoria básica): só o Difícil tem patrulheiro, e só um (o último inimigo). */
+    public static final int PATRULHEIROS_NO_DIFICIL = 1;
 
     private final Random random;
 
@@ -64,8 +69,12 @@ public class MissaoFactory {
 
         MovimentoAleatorio movimento = new MovimentoAleatorio(random);
         List<Inimigo> inimigos = new ArrayList<>();
+        int patrulheiros = dificuldade == Dificuldade.DIFICIL ? PATRULHEIROS_NO_DIFICIL : 0;
         for (int i = 0; i < dificuldade.quantidadeInimigos(); i++) {
-            inimigos.add(new Inimigo(sortearLivre(mapa, ocupadas), movimento));
+            // As posições são sorteadas como antes; só muda a forma de andar do último no Difícil.
+            boolean patrulheiro = i >= dificuldade.quantidadeInimigos() - patrulheiros;
+            inimigos.add(new Inimigo(sortearLivre(mapa, ocupadas),
+                    patrulheiro ? new MovimentoPatrulha(Direcao.DIREITA) : movimento));
         }
 
         // A capacidade vem da dificuldade (ADR-006); na Fase 0 era sempre 5.

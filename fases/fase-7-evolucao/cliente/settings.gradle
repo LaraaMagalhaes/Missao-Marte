@@ -32,5 +32,5 @@ def caminhoDoSdk = {
 if (caminhoDoSdk != null && new File(caminhoDoSdk).isDirectory()) {
     include 'android'
 } else {
-    logger.lifecycle('Android SDK não encontrado: o módulo android ficou de fora (veja o README da Fase 6).')
+    logger.lifecycle('Android SDK não encontrado: o módulo android ficou de fora (veja o README da Fase 6; a Fase 7 usa o mesmo módulo).')
 }
