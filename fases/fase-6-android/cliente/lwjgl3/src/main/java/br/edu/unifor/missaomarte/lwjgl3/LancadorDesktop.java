@@ -7,6 +7,7 @@ import br.edu.unifor.missaomarte.application.servidor.EnderecoServidor;
 import br.edu.unifor.missaomarte.application.servidor.ServidorEscolhido;
 import br.edu.unifor.missaomarte.gdx.MissaoMarteJogo;
 import br.edu.unifor.missaomarte.gdx.ModoDeEntrada;
+import br.edu.unifor.missaomarte.gdx.TamanhoDaJanela;
 import br.edu.unifor.missaomarte.gdx.plataforma.PreferenciasLibgdx;
 import br.edu.unifor.missaomarte.gdx.rede.ServidorHttp;
 import br.edu.unifor.missaomarte.infrastructure.ranking.RepositorioRankingJson;
@@ -28,7 +29,8 @@ import java.util.Random;
  * {@code -Dmissaomarte.ranking=caminho/ranking.json} muda o arquivo do ranking local,
  * {@code -Dmissaomarte.servidor=http://host:porta} muda o endereço <b>padrão</b> do servidor (o
  * salvo na tela "Servidor" vale mais) e {@code -Dmissaomarte.toque=true} liga o modo toque, com o
- * mouse no papel do dedo, numa janela com a proporção de um celular.
+ * mouse no papel do dedo, numa janela com a proporção de um celular. {@code -Dmissaomarte.janela=1800x810}
+ * muda o tamanho inicial da janela (por exemplo, para transmitir o jogo a um tablet).
  */
 public final class LancadorDesktop {
 
@@ -72,11 +74,27 @@ public final class LancadorDesktop {
         }
     }
 
+    /** {@code -Dmissaomarte.janela=LxA}, se for válido. Inválido: avisa e usa o tamanho padrão do modo. */
+    private static TamanhoDaJanela tamanhoDaJanela(ModoDeEntrada modo) {
+        TamanhoDaJanela padrao = modo.toque() ? TamanhoDaJanela.toque() : TamanhoDaJanela.desktop();
+        String informado = System.getProperty("missaomarte.janela");
+        if (informado == null) {
+            return padrao;
+        }
+        return TamanhoDaJanela.deTexto(informado).orElseGet(() -> {
+            System.err.println("missaomarte.janela ignorado (use LxA, de " + TamanhoDaJanela.MINIMO_LARGURA + "x"
+                    + TamanhoDaJanela.MINIMO_ALTURA + " a " + TamanhoDaJanela.MAXIMO + "x" + TamanhoDaJanela.MAXIMO
+                    + "): usando " + padrao.largura() + "x" + padrao.altura());
+            return padrao;
+        });
+    }
+
     private static Lwjgl3ApplicationConfiguration configuracao(ModoDeEntrada modo) {
         Lwjgl3ApplicationConfiguration configuracao = new Lwjgl3ApplicationConfiguration();
         configuracao.setTitle(modo.toque() ? "Missão Marte Unifor (modo toque)" : "Missão Marte Unifor");
         // Modo toque: 1200 x 540, a proporção 20:9 de um celular deitado, para ver os controles grandes.
-        configuracao.setWindowedMode(modo.toque() ? 1200 : 800, modo.toque() ? 540 : 600);
+        TamanhoDaJanela janela = tamanhoDaJanela(modo);
+        configuracao.setWindowedMode(janela.largura(), janela.altura());
         // Abaixo disso o texto do painel fica ilegível; acima, o viewport amplia mantendo a proporção.
         configuracao.setWindowSizeLimits(400, 300, -1, -1);
         configuracao.useVsync(true);

@@ -23,7 +23,7 @@ run {
     // e não para a raiz da fase, como nas fases anteriores.
     workingDir = rootProject.projectDir
 
-    // Repassa -Dmissaomarte.semente, -Dmissaomarte.ranking e -Dmissaomarte.servidor da linha de comando para o jogo.
+    // Repassa as opções -Dmissaomarte.* (semente, ranking, servidor, toque, janela) da linha de comando para o jogo.
     systemProperties System.getProperties().findAll { it.key.toString().startsWith('missaomarte.') }
 
     // No macOS o GLFW exige que a janela seja criada na primeira thread do processo.
