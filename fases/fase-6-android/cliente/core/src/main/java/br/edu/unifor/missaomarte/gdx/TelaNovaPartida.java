@@ -31,6 +31,8 @@ public class TelaNovaPartida extends TelaBase {
 
     private final FormularioNovaPartida formulario = new FormularioNovaPartida();
     private final Map<Dificuldade, Botao> botoesDificuldade = new EnumMap<>(Dificuldade.class);
+    /** O jogador clicou ou digitou no nome: o campo fica destacado, com cursor (retorno visual no desktop). */
+    private boolean editandoNome;
 
     public TelaNovaPartida(MissaoMarteJogo jogo) {
         super(jogo);
@@ -58,6 +60,7 @@ public class TelaNovaPartida extends TelaBase {
             // keyDown recebe a tecla física (setas, Enter, Backspace), que não vira caractere útil.
             @Override
             public boolean keyTyped(char caractere) {
+                editandoNome = true;
                 return formulario.digitar(caractere);
             }
 
@@ -70,6 +73,8 @@ public class TelaNovaPartida extends TelaBase {
                 if (!noCampo || formulario.nomeDaConta()) {
                     return false;
                 }
+                // Desktop: o clique destaca o campo e o teclado do computador digita. Celular: abre a caixa do sistema.
+                editandoNome = true;
                 pedirTexto("Nome do piloto", formulario.nomeDigitado(), false, formulario::definirNome);
                 return true;
             }
@@ -132,8 +137,12 @@ public class TelaNovaPartida extends TelaBase {
             Pincel.arredondado(formas, CAMPO_X + 54f, 200f, 176f, 40f, 8f);
         });
         formas(ShapeType.Line, formas -> {
-            formas.setColor(CIANO);
+            // Em edição, a borda fica destacada (e mais grossa), como nos campos da tela de conta.
+            formas.setColor(editandoNome && !formulario.nomeDaConta() ? DESTAQUE : CIANO);
             Pincel.contornoArredondado(formas, CAMPO_X, 418f, CAMPO_LARGURA, 42f, 8f);
+            if (editandoNome && !formulario.nomeDaConta()) {
+                Pincel.contornoArredondado(formas, CAMPO_X + 1f, 419f, CAMPO_LARGURA - 2f, 40f, 7f);
+            }
         });
 
         desenharPrevia();
@@ -146,9 +155,14 @@ public class TelaNovaPartida extends TelaBase {
                 texto(nome, CAMPO_X + 14f, 449f, 1.4f, CIANO);
                 texto("conta conectada: resultado vai para o servidor", CAMPO_X + 250f, 444f, 0.85f,
                         TEXTO_SECUNDARIO);
+            } else if (nome.isEmpty() && editandoNome) {
+                // Clicou no campo no desktop: cursor piscando e a dica de onde digitar.
+                texto(cursorVisivel ? "_" : "", CAMPO_X + 14f, 449f, 1.4f, TEXTO);
+                texto(jogo.modo().tecladoNativo() ? "Digite o nome na caixa que abriu"
+                        : "Digite seu nome pelo teclado do computador", CAMPO_X + 40f, 447f, 1.1f, TEXTO_SECUNDARIO);
             } else if (nome.isEmpty()) {
-                texto("Digite seu nome (vazio: " + FormularioNovaPartida.PILOTO_PADRAO + ")", CAMPO_X + 14f, 447f,
-                        1.1f, TEXTO_SECUNDARIO);
+                texto("Clique aqui e digite seu nome (vazio: " + FormularioNovaPartida.PILOTO_PADRAO + ")",
+                        CAMPO_X + 14f, 447f, 1.1f, TEXTO_SECUNDARIO);
             } else {
                 texto(nome + (cursorVisivel ? "_" : ""), CAMPO_X + 14f, 449f, 1.4f, TEXTO);
             }
