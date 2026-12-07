@@ -38,7 +38,7 @@ public class MissaoFactory {
             posicao -> new Engenheiro("Eng. Carlos", posicao),
             posicao -> new Astronauta("Ast. Maria", posicao));
 
-    /** Fase 7 (melhoria básica): só o Difícil tem patrulheiro, e só um (o último inimigo). */
+    /** Fase 7 (melhoria básica): só o Difícil tem patrulheiro, e só um: o 4º inimigo, somado aos 3 aleatórios de antes. */
     public static final int PATRULHEIROS_NO_DIFICIL = 1;
 
     private final Random random;

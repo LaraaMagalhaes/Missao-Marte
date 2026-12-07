@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 class PatrulheiroNaFabricaTest {
 
     @Test
-    @DisplayName("no Difícil, o último inimigo patrulha: muda uma casa na horizontal a cada turno, na mesma linha")
+    @DisplayName("no Difícil, o 4º inimigo patrulha: muda uma casa na horizontal a cada turno, na mesma linha")
     void ultimoInimigoDoDificilPatrulha() {
         Mapa mapa = new Mapa(5);
         for (long semente = 0; semente < 30; semente++) {
@@ -67,12 +67,17 @@ class PatrulheiroNaFabricaTest {
     }
 
     @Test
-    @DisplayName("Difícil: mesmas posições iniciais da Fase 6; a mudança de movimento é intencional")
-    void dificilComecaIgualAFase6() {
-        assertEquals(List.of(new Posicao(-5, 4), new Posicao(5, -1), new Posicao(-2, 4)), inicio(Dificuldade.DIFICIL));
-        // Fase 6 depois de 5 turnos: (-4,5) (5,-3) (-2,5). Agora o último patrulha a linha y = 4:
-        // -2 → -1 → 0 → 1 → 2 → 3. Os outros dois mudam porque o sorteio não é mais dividido com ele.
-        assertEquals(new Posicao(3, 4), depoisDe5Turnos(Dificuldade.DIFICIL).get(2));
+    @DisplayName("Difícil: 4 inimigos, 3 aleatórios e 1 patrulheiro; os 3 primeiros começam onde começavam na Fase 6")
+    void dificilComQuatroInimigos() {
+        List<Posicao> inicio = inicio(Dificuldade.DIFICIL);
+        assertEquals(4, inicio.size());
+        assertEquals(List.of(new Posicao(-5, 4), new Posicao(5, -1), new Posicao(-2, 4)), inicio.subList(0, 3));
+        Missao missao = new MissaoFactory(new Random(42)).criar(Dificuldade.DIFICIL, new Mapa(5));
+        assertEquals(List.of(false, false, false, true),
+                missao.inimigos().stream().map(Inimigo::previsivel).collect(Collectors.toList()));
+        // O 4º começa em (-4,3) e patrulha a linha y = 3: -4 → -3 → -2 → -1 → 0 → 1.
+        assertEquals(new Posicao(-4, 3), inicio.get(3));
+        assertEquals(new Posicao(1, 3), depoisDe5Turnos(Dificuldade.DIFICIL).get(3));
     }
 
     private static List<Posicao> inicio(Dificuldade dificuldade) {

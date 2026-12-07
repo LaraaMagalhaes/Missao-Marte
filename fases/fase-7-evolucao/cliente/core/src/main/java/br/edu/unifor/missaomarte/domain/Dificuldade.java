@@ -6,12 +6,14 @@ package br.edu.unifor.missaomarte.domain;
  * <p>Pontos iniciais e quantidades são os da versão original (Fase 0). A capacidade da nave
  * por dificuldade entrou na Fase 1 (ADR-006): na Fase 0 ela era sempre 5, maior que qualquer
  * quantidade de passageiros, e o desembarque na plataforma nunca fazia diferença.
+ *
+ * <p>Fase 7: o Difícil passou de 3 para 4 inimigos (3 aleatórios, como antes, e 1 patrulheiro).
  */
 public enum Dificuldade {
     //       rótulo     pontos  passageiros  asteroides  inimigos  capacidade da nave
     FACIL("Fácil",     30,     4,           1,          1,        4),
     MEDIO("Médio",     20,     5,           2,          2,        3),
-    DIFICIL("Difícil", 45,     5,           3,          3,        2);
+    DIFICIL("Difícil", 45,     5,           3,          4,        2);
 
     private final String rotulo;
     private final int pontuacaoInicial;

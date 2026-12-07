@@ -19,9 +19,10 @@ class GuiaDoJogoTest {
     void dificuldades() {
         List<String> linhas = guia.dificuldades().linhas();
 
-        assertEquals(Dificuldade.values().length, linhas.size());
+        assertEquals(Dificuldade.values().length + 1, linhas.size()); // + a linha do patrulheiro (Fase 7)
         assertEquals("Fácil: 30 pontos, 4 passageiros, nave para 4, 1 asteroide(s), 1 inimigo(s).", linhas.get(0));
-        assertEquals("Difícil: 45 pontos, 5 passageiros, nave para 2, 3 asteroide(s), 3 inimigo(s).", linhas.get(2));
+        assertEquals("Difícil: 45 pontos, 5 passageiros, nave para 2, 3 asteroide(s), 4 inimigo(s).", linhas.get(2));
+        assertEquals("No Difícil, 1 inimigo é patrulheiro (alaranjado): só anda na horizontal.", linhas.get(3));
     }
 
     @Test

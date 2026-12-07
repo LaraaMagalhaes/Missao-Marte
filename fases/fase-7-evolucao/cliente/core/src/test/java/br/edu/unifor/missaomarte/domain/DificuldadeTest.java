@@ -8,11 +8,11 @@ import org.junit.jupiter.api.Test;
 class DificuldadeTest {
 
     @Test
-    @DisplayName("parâmetros iguais aos da versão original")
+    @DisplayName("parâmetros da versão original; na Fase 7, o Difícil tem 4 inimigos (3 da original e o patrulheiro)")
     void parametrosDaFaseZero() {
         assertParametros(Dificuldade.FACIL, 30, 4, 1, 1);
         assertParametros(Dificuldade.MEDIO, 20, 5, 2, 2);
-        assertParametros(Dificuldade.DIFICIL, 45, 5, 3, 3);
+        assertParametros(Dificuldade.DIFICIL, 45, 5, 3, 4);
     }
 
     @Test

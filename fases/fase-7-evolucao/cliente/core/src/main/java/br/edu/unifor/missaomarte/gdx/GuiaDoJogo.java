@@ -1,5 +1,6 @@
 package br.edu.unifor.missaomarte.gdx;
 
+import br.edu.unifor.missaomarte.application.MissaoFactory;
 import br.edu.unifor.missaomarte.application.Partida;
 import br.edu.unifor.missaomarte.application.ranking.ServicoRanking;
 import br.edu.unifor.missaomarte.domain.Astronauta;
@@ -71,6 +72,9 @@ public final class GuiaDoJogo {
                     dificuldade.rotulo(), dificuldade.pontuacaoInicial(), dificuldade.quantidadePassageiros(),
                     dificuldade.capacidadeNave(), dificuldade.quantidadeAsteroides(), dificuldade.quantidadeInimigos()));
         }
+        // Fase 7: o patrulheiro do Difícil (alaranjado na partida).
+        linhas.add("No Difícil, " + MissaoFactory.PATRULHEIROS_NO_DIFICIL
+                + " inimigo é patrulheiro (alaranjado): só anda na horizontal.");
         return new Secao("Dificuldades", linhas);
     }
 
