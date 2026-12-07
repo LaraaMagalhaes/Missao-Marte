@@ -59,7 +59,7 @@
   <tr><td>4 — Interface gráfica</td><td>Sprites próprios, animações, efeitos, sons, HUD e interface toda clicável</td><td>173</td></tr>
   <tr><td>5 — Servidor e ranking</td><td>Spring Boot (contas, token, partidas, Top 10 global) e cliente com modo convidado e conectado</td><td>206 + 26 (servidor)</td></tr>
   <tr><td>6 — Android</td><td>Módulo Android sobre o mesmo <code>core</code>, controles de toque, servidor configurável, servidor pronto para publicação</td><td>278 + 27</td></tr>
-  <tr><td>7 — Evolução livre</td><td>Melhoria <b>básica</b>: inimigo patrulheiro no Difícil</td><td>283 + 27</td></tr>
+  <tr><td>7 — Evolução livre</td><td>Melhoria <b>básica</b>: inimigo patrulheiro no Difícil</td><td>284 + 27</td></tr>
 </table>
 
 <h2><span class="n">2</span>Arquitetura e principais decisões</h2>
@@ -148,7 +148,7 @@ Gdx.app.postRunnable(() -&gt; resposta.falha(FalhaServidor.semConexao()));</pre>
 
 <h2><span class="n">4</span>Evolução livre (Fase 7) — escopo básico</h2>
 <div class="box">A melhoria é <b>assumidamente básica</b>. O tempo das sprints foi consumido pelas Fases 5 e 6, e a equipe preferiu entregar uma mudança pequena, testada e bem encaixada na arquitetura a deixar a fase vazia.</div>
-<p>No Difícil, o último inimigo criado vira <b>patrulheiro</b>: anda uma casa por turno na horizontal, sempre na mesma linha, e inverte o sentido na borda do mapa. Ele é previsível, então o jogador pode planejar a rota. Só entraram uma classe no <code>domain</code> (<code>MovimentoPatrulha</code>, que implementa <code>EstrategiaMovimento</code>) e duas linhas na <code>MissaoFactory</code>. <code>Inimigo</code>, <code>Missao</code>, as telas e o servidor não mudaram.</p>
+<p>No Difícil, o último inimigo criado vira <b>patrulheiro</b>: anda uma casa por turno na horizontal, sempre na mesma linha, e inverte o sentido na borda do mapa. Ele é previsível, então o jogador pode planejar a rota. A regra entrou como uma classe nova no <code>domain</code> (<code>MovimentoPatrulha</code>, que implementa <code>EstrategiaMovimento</code>) e duas linhas na <code>MissaoFactory</code>. Para a tela destacá-lo (alaranjado, com halo e setas), a interface ganhou um método padrão <code>previsivel()</code> e o <code>Inimigo</code>, só essa consulta. O movimento do <code>Inimigo</code>, a <code>Missao</code> e o servidor não mudaram.</p>
 <pre>public Posicao proximaPosicao(Posicao atual, Mapa mapa) {
     Posicao destino = atual.deslocar(sentido);
     if (mapa.contem(destino)) return destino;
@@ -156,12 +156,12 @@ Gdx.app.postRunnable(() -&gt; resposta.falha(FalhaServidor.semConexao()));</pre>
     Posicao volta = atual.deslocar(sentido);
     return mapa.contem(volta) ? volta : atual;
 }</pre>
-<p>São 8 testes novos: andar em linha, inverter na borda, nunca sair do mapa, só o último inimigo do Difícil patrulha, e <b>regressão contra a Fase 6</b>. Com a semente 42, as posições dos inimigos de Fácil e Médio no início e depois de 5 turnos são exatamente as capturadas rodando a Fase 6. No Difícil as posições iniciais também são as mesmas. A diferença nos movimentos seguintes é intencional e está documentada. Ficaram de fora: sprite próprio, aviso na tela "Como jogar" e patrulha vertical.</p>
+<p>São 9 testes novos: andar em linha, inverter na borda, nunca sair do mapa, só o último inimigo do Difícil patrulha, só ele é destacado, e <b>regressão contra a Fase 6</b>. Com a semente 42, as posições dos inimigos de Fácil e Médio no início e depois de 5 turnos são exatamente as capturadas rodando a Fase 6. No Difícil as posições iniciais também são as mesmas. A diferença nos movimentos seguintes é intencional e está documentada. Ficaram de fora: sprite próprio (usa o mesmo desenho, alaranjado), explicação na tela "Como jogar" e patrulha vertical.</p>
 
 <h2><span class="n">5</span>Testes realizados e resultados</h2>
 <table>
   <tr><th style="width:24%">Tipo</th><th>O que cobre</th><th style="width:20%">Resultado</th></tr>
-  <tr><td>Unidade (domínio e aplicação)</td><td>Turno, colisões, embarque, entrega, vitória e derrota, pontuação, cenário por semente, ranking local</td><td rowspan="3"><span class="ok">283 testes, 0 falhas</span> (cliente, Fase 7)</td></tr>
+  <tr><td>Unidade (domínio e aplicação)</td><td>Turno, colisões, embarque, entrega, vitória e derrota, pontuação, cenário por semente, ranking local</td><td rowspan="3"><span class="ok">284 testes, 0 falhas</span> (cliente, Fase 7)</td></tr>
   <tr><td>Arquitetura</td><td><code>ArquiteturaTest</code>: imports proibidos (libGDX, Spring, <code>java.net</code>, <code>android.*</code>) e E/S fora do lugar</td></tr>
   <tr><td>Interface sem janela</td><td>Classes puras das telas: mapeamento de teclas, clique na grade, formulários, layout e repetição do toque, textos dos eventos</td></tr>
   <tr><td>API (MockMvc + H2)</td><td>Cadastro, login, token com validade de 2 h e só o hash no banco, sessão inválida (401), validação (400 com <code>ProblemDetail</code>), histórico, ranking, saúde</td><td><span class="ok">27 testes, 0 falhas</span></td></tr>

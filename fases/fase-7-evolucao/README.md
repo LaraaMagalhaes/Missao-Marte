@@ -15,7 +15,7 @@ Servidor (sem mudança), na pasta `servidor`:
 Cliente, na pasta `cliente`:
 
 ```powershell
-.\gradlew.bat clean build                    # 283 testes no cliente
+.\gradlew.bat clean build                    # 284 testes no cliente
 .\gradlew.bat :lwjgl3:run --console=plain    # escolha "Difícil" na Nova Missão para ver o patrulheiro
 .\gradlew.bat :lwjgl3:run "-Dmissaomarte.toque=true" "-Dmissaomarte.janela=max" --console=plain
 ```
@@ -28,9 +28,11 @@ O módulo Android, os controles de toque, a configuração do servidor e as limi
 | --- | --- |
 | `cliente/core/.../domain/MovimentoPatrulha.java` | novo: estratégia de movimento do patrulheiro |
 | `cliente/core/.../application/MissaoFactory.java` | no Difícil, o último inimigo usa `MovimentoPatrulha` |
-| `cliente/core/src/test/...` | `MovimentoPatrulhaTest` (4) e `PatrulheiroNaFabricaTest` (4) |
+| `cliente/core/.../domain/EstrategiaMovimento.java`, `Inimigo.java` | consulta `previsivel()` (método padrão na interface; no `Inimigo`, só leitura) para a tela destacar o patrulheiro |
+| `cliente/core/.../gdx/TelaPartida.java` | patrulheiro alaranjado, com halo e setas para os lados |
+| `cliente/core/src/test/...` | `MovimentoPatrulhaTest` (5) e `PatrulheiroNaFabricaTest` (4) |
 | `servidor/` | nada |
 
 ## Limitação
 
-É a melhoria mínima: não tem sprite próprio nem aviso na tela, e não foi testada no Android (o código é o mesmo `core` da Fase 6).
+É a melhoria mínima: não tem sprite próprio (é o mesmo desenho, alaranjado) nem explicação na tela "Como jogar", e não foi testada no Android (o código é o mesmo `core` da Fase 6).

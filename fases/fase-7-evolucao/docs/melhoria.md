@@ -10,7 +10,7 @@
 | Difícil | 3 inimigos aleatórios | 2 aleatórios e **1 patrulheiro** (o último criado) |
 | Patrulheiro | não existia | anda 1 casa por turno na horizontal, sempre na mesma linha, e inverte o sentido na borda do mapa; começa indo para a direita |
 
-O patrulheiro é previsível: dá para planejar a rota e esperar ele passar. Ele usa o **mesmo desenho** dos outros inimigos (não houve tempo de fazer um sprite novo), então na tela só se reconhece pelo movimento em linha reta.
+O patrulheiro é previsível: dá para planejar a rota e esperar ele passar. Ele usa o **mesmo desenho** dos outros inimigos (não houve tempo de fazer um sprite novo), mas **alaranjado, com um halo e setas para os lados**. No primeiro teste ele não tinha destaque nenhum e, entre os três inimigos do Difícil, parecia aleatório; o destaque foi acrescentado depois disso.
 
 ## Por que foi simples de fazer (a decisão de arquitetura)
 
@@ -20,7 +20,10 @@ Na Fase 1, o movimento do inimigo saiu de dentro da classe `Inimigo` e virou a i
 | --- | --- |
 | `domain/MovimentoPatrulha.java` | **novo**: implementa `EstrategiaMovimento` (cerca de 20 linhas de regra) |
 | `application/MissaoFactory.java` | no Difícil, o último inimigo recebe `new MovimentoPatrulha(DIREITA)` em vez do movimento aleatório |
-| `Inimigo`, `Missao`, `Partida`, telas, servidor | **nenhuma mudança** |
+| `domain/EstrategiaMovimento.java` | método padrão `previsivel()` (falso): as estratégias que já existiam não mudam |
+| `domain/Inimigo.java` | só a consulta `previsivel()`, que repassa à estratégia; o movimento não mudou |
+| `gdx/TelaPartida.java` | desenha o inimigo previsível alaranjado, com halo e setas |
+| `Missao`, `Partida`, outras telas, servidor | **nenhuma mudança** |
 
 ```java
 public Posicao proximaPosicao(Posicao atual, Mapa mapa) {
@@ -46,7 +49,7 @@ public Posicao proximaPosicao(Posicao atual, Mapa mapa) {
 | **regressão**: Fácil e Médio idênticos à Fase 6 (posições capturadas rodando a Fase 6, semente 42) | `PatrulheiroNaFabricaTest.facilEMedioIguaisAFase6` |
 | Difícil começa igual à Fase 6 | `PatrulheiroNaFabricaTest.dificilComecaIgualAFase6` |
 
-Resultado: **283 testes** no cliente (os 275 da Fase 6, todos passando sem alteração, e 8 novos); servidor sem mudança, 27 testes.
+Resultado: **284 testes** no cliente (os 275 da Fase 6, todos passando sem alteração, e 9 novos, incluindo `previsivel`); servidor sem mudança, 27 testes.
 
 ## Mudança de comportamento intencional
 
