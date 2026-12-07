@@ -657,6 +657,7 @@ public class TelaPartida extends TelaBase {
             if (efeitos.naveVisivel()) {
                 desenharPropulsor(formas, celula);
             }
+            desenharMarcaDePatrulha(formas, celula);
         });
         formas(ShapeType.Line, formas -> {
             formas.setColor(LINHA_GRADE);
@@ -689,8 +690,12 @@ public class TelaPartida extends TelaBase {
         indice = 0;
         for (Map.Entry<Inimigo, Deslocamento> inimigo : desenhoInimigos.entrySet()) {
             float flutuar = MathUtils.sin(tempoAnimado * 3f + indice++) * celula * 0.05f;
+            if (inimigo.getKey().previsivel()) {
+                batch.setColor(1f, 0.72f, 0.4f, 1f); // Fase 7: patrulheiro em laranja
+            }
             sprite(batch, assets.inimigo(), inimigo.getValue().x(), inimigo.getValue().y() + flutuar,
                     celula * ESCALA_INIMIGO, MathUtils.sin(tempoAnimado * 2f + indice) * 6f);
+            batch.setColor(Color.WHITE);
         }
         if (efeitos.naveVisivel()) {
             Nave nave = missao.nave();
@@ -716,6 +721,29 @@ public class TelaPartida extends TelaBase {
                     tituloCentralizado(efeito.texto(), efeito.x(), efeito.y() + inicio + subida, 1.25f, cor);
                 }
             }
+        });
+    }
+
+    /**
+     * Fase 7: o patrulheiro ganha um halo laranja e setas para os dois lados, indicando que ele
+     * só anda na horizontal. Sem isso ele se confunde com os inimigos aleatórios.
+     */
+    private void desenharMarcaDePatrulha(ShapeRenderer formas, float celula) {
+        desenhoInimigos.forEach((inimigo, desenho) -> {
+            if (!inimigo.previsivel()) {
+                return;
+            }
+            float cx = desenho.x();
+            float cy = desenho.y();
+            float pulso = 0.35f + 0.1f * MathUtils.sin(tempoAnimado * 4f);
+            formas.setColor(1f, 0.55f, 0.15f, pulso);
+            formas.circle(cx, cy, celula * 0.48f, 24);
+            formas.setColor(1f, 0.6f, 0.2f, 0.95f);
+            float ponta = celula * 0.66f;
+            float base = celula * 0.5f;
+            float meia = celula * 0.13f;
+            formas.triangle(cx - ponta, cy, cx - base, cy + meia, cx - base, cy - meia);
+            formas.triangle(cx + ponta, cy, cx + base, cy + meia, cx + base, cy - meia);
         });
     }
 
