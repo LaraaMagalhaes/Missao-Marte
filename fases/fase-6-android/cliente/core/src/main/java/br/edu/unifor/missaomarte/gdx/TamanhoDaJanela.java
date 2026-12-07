@@ -38,6 +38,28 @@ public record TamanhoDaJanela(int largura, int altura) {
         return new TamanhoDaJanela(1200, 540);
     }
 
+    /**
+     * Este tamanho, encolhido na mesma proporção se não couber na área livre do monitor. Uma
+     * janela maior que a tela é cortada pelo sistema: o conteúdo centralizado sai do lugar e os
+     * controles de um dos lados somem. Nunca fica abaixo do mínimo.
+     */
+    public TamanhoDaJanela cabendoEm(int larguraLivre, int alturaLivre) {
+        if (largura <= larguraLivre && altura <= alturaLivre) {
+            return this;
+        }
+        return maiorEm(larguraLivre, alturaLivre);
+    }
+
+    /** O maior tamanho com esta proporção que cabe na área livre (amplia ou encolhe). */
+    public TamanhoDaJanela maiorEm(int larguraLivre, int alturaLivre) {
+        // Conta inteira (sem ponto flutuante): o lado que limita fica exato, o outro arredonda para baixo.
+        boolean limitadaPelaLargura = (long) larguraLivre * altura <= (long) alturaLivre * largura;
+        long novaLargura = limitadaPelaLargura ? larguraLivre : (long) largura * alturaLivre / altura;
+        long novaAltura = limitadaPelaLargura ? (long) altura * larguraLivre / largura : alturaLivre;
+        return new TamanhoDaJanela((int) Math.min(MAXIMO, Math.max(MINIMO_LARGURA, novaLargura)),
+                (int) Math.min(MAXIMO, Math.max(MINIMO_ALTURA, novaAltura)));
+    }
+
     /** Lê "1800x810". Vazio se o texto não estiver nesse formato ou fora dos limites. */
     public static Optional<TamanhoDaJanela> deTexto(String texto) {
         if (texto == null) {

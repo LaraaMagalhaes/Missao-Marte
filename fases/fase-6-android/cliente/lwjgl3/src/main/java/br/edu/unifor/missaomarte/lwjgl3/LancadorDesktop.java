@@ -13,10 +13,12 @@ import br.edu.unifor.missaomarte.gdx.rede.ServidorHttp;
 import br.edu.unifor.missaomarte.infrastructure.ranking.RepositorioRankingJson;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application;
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration;
+import com.badlogic.gdx.Graphics.DisplayMode;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.util.Optional;
 import java.util.Random;
+import org.lwjgl.glfw.GLFW;
 
 /**
  * Ponto de entrada do desktop (composition root), no lugar do {@code Main} do console.
@@ -30,7 +32,9 @@ import java.util.Random;
  * {@code -Dmissaomarte.servidor=http://host:porta} muda o endereço <b>padrão</b> do servidor (o
  * salvo na tela "Servidor" vale mais) e {@code -Dmissaomarte.toque=true} liga o modo toque, com o
  * mouse no papel do dedo, numa janela com a proporção de um celular. {@code -Dmissaomarte.janela=1800x810}
- * muda o tamanho inicial da janela (por exemplo, para transmitir o jogo a um tablet).
+ * muda o tamanho inicial da janela, e {@code -Dmissaomarte.janela=max} usa a maior janela da
+ * proporção do modo que cabe no monitor (por exemplo, para transmitir o jogo a um tablet). Qualquer
+ * tamanho maior que o monitor é encolhido na mesma proporção.
  */
 public final class LancadorDesktop {
 
@@ -74,19 +78,54 @@ public final class LancadorDesktop {
         }
     }
 
-    /** {@code -Dmissaomarte.janela=LxA}, se for válido. Inválido: avisa e usa o tamanho padrão do modo. */
+    /** Espaço da barra de título e das bordas, que ficam fora da área de desenho da janela. */
+    private static final int MOLDURA_LARGURA = 16;
+    private static final int MOLDURA_ALTURA = 48;
+
+    /**
+     * {@code -Dmissaomarte.janela}: {@code LxA} ou {@code max}. Inválido: avisa e usa o tamanho padrão
+     * do modo. O resultado sempre cabe no monitor principal, onde a janela abre.
+     */
     private static TamanhoDaJanela tamanhoDaJanela(ModoDeEntrada modo) {
         TamanhoDaJanela padrao = modo.toque() ? TamanhoDaJanela.toque() : TamanhoDaJanela.desktop();
+        int[] livre = areaLivreDoMonitor();
         String informado = System.getProperty("missaomarte.janela");
-        if (informado == null) {
-            return padrao;
+        if (informado != null && informado.strip().equalsIgnoreCase("max")) {
+            return padrao.maiorEm(livre[0], livre[1]);
         }
-        return TamanhoDaJanela.deTexto(informado).orElseGet(() -> {
-            System.err.println("missaomarte.janela ignorado (use LxA, de " + TamanhoDaJanela.MINIMO_LARGURA + "x"
+        TamanhoDaJanela pedido = informado == null ? padrao : TamanhoDaJanela.deTexto(informado).orElseGet(() -> {
+            System.err.println("missaomarte.janela ignorado (use max ou LxA, de " + TamanhoDaJanela.MINIMO_LARGURA + "x"
                     + TamanhoDaJanela.MINIMO_ALTURA + " a " + TamanhoDaJanela.MAXIMO + "x" + TamanhoDaJanela.MAXIMO
                     + "): usando " + padrao.largura() + "x" + padrao.altura());
             return padrao;
         });
+        TamanhoDaJanela cabendo = pedido.cabendoEm(livre[0], livre[1]);
+        if (!cabendo.equals(pedido)) {
+            System.err.println("missaomarte.janela: " + pedido.largura() + "x" + pedido.altura()
+                    + " não cabe no monitor; usando " + cabendo.largura() + "x" + cabendo.altura());
+        }
+        return cabendo;
+    }
+
+    /**
+     * Largura e altura que sobram para a área de desenho no monitor principal: a área de trabalho
+     * (sem a barra de tarefas) menos a moldura da janela. Sem essa informação, a tela inteira.
+     */
+    private static int[] areaLivreDoMonitor() {
+        DisplayMode tela = Lwjgl3ApplicationConfiguration.getDisplayMode(); // também inicializa o GLFW
+        int[] x = new int[1];
+        int[] y = new int[1];
+        int[] largura = {tela.width};
+        int[] altura = {tela.height};
+        long monitor = GLFW.glfwGetPrimaryMonitor();
+        if (monitor != 0L) {
+            GLFW.glfwGetMonitorWorkarea(monitor, x, y, largura, altura);
+        }
+        if (largura[0] <= 0 || altura[0] <= 0) {
+            largura[0] = tela.width;
+            altura[0] = tela.height;
+        }
+        return new int[] {largura[0] - MOLDURA_LARGURA, altura[0] - MOLDURA_ALTURA};
     }
 
     private static Lwjgl3ApplicationConfiguration configuracao(ModoDeEntrada modo) {

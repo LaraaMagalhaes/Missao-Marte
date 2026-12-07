@@ -33,6 +33,23 @@ class TamanhoDaJanelaTest {
     }
 
     @Test
+    @DisplayName("maior que a área livre: encolhe na mesma proporção; se cabe, fica igual")
+    void cabendoNoMonitor() {
+        // Notebook 1366 x 768 com barra de tarefas: sobram cerca de 1350 x 680 para a janela.
+        assertEquals(new TamanhoDaJanela(1350, 607), new TamanhoDaJanela(1800, 810).cabendoEm(1350, 680));
+        assertEquals(TamanhoDaJanela.toque(), TamanhoDaJanela.toque().cabendoEm(1350, 680));
+        assertEquals(new TamanhoDaJanela(400, 300), TamanhoDaJanela.desktop().cabendoEm(100, 100), "nunca abaixo do mínimo");
+    }
+
+    @Test
+    @DisplayName("maior janela com a proporção do modo toque (20:9) que cabe na área livre")
+    void maiorNoMonitor() {
+        assertEquals(new TamanhoDaJanela(1350, 607), TamanhoDaJanela.toque().maiorEm(1350, 680));
+        assertEquals(new TamanhoDaJanela(1904, 856), TamanhoDaJanela.toque().maiorEm(1904, 992));
+        assertEquals(new TamanhoDaJanela(906, 680), TamanhoDaJanela.desktop().maiorEm(1350, 680));
+    }
+
+    @Test
     @DisplayName("padrões do desktop (4:3) e do modo toque (20:9) e construtor validado")
     void padroes() {
         assertEquals(new TamanhoDaJanela(800, 600), TamanhoDaJanela.desktop());
