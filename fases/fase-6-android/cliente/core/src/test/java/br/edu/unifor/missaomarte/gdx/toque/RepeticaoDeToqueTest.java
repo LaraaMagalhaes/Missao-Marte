@@ -40,6 +40,20 @@ class RepeticaoDeToqueTest {
     }
 
     @Test
+    @DisplayName("continuar (toque longo do Moonlight): segue no intervalo, sem passo nem atraso inicial")
+    void continuarSegurando() {
+        repeticao.pressionar(0, ControleDeToque.CIMA);
+        assertEquals(1, repeticao.avancar(0.40f).size());
+        repeticao.soltar(0);                               // Moonlight solta o esquerdo aos 0,65 s...
+        repeticao.continuar(0, ControleDeToque.CIMA);      // ...e aperta o direito no mesmo lugar
+
+        assertEquals(List.of(), repeticao.avancar(RepeticaoDeToque.INTERVALO - 0.01f));
+        assertEquals(List.of(ControleDeToque.CIMA), repeticao.avancar(0.02f));
+        repeticao.continuar(1, ControleDeToque.EMBARCAR);
+        assertFalse(repeticao.pressionado(ControleDeToque.EMBARCAR), "ação não entra na repetição");
+    }
+
+    @Test
     @DisplayName("botões de ação não repetem")
     void acoesNaoRepetem() {
         for (ControleDeToque acao : List.of(ControleDeToque.EMBARCAR, ControleDeToque.ABORTAR,

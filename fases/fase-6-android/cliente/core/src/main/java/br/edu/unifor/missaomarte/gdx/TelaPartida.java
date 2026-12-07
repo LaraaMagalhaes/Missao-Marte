@@ -217,6 +217,9 @@ public class TelaPartida extends TelaBase {
 
             @Override
             public boolean touchDown(int telaX, int telaY, int ponteiro, int botao) {
+                if (botao == Buttons.RIGHT) {
+                    return continuarSegurando(telaX, telaY, ponteiro);
+                }
                 if (botao != Buttons.LEFT) {
                     return false;
                 }
@@ -260,6 +263,24 @@ public class TelaPartida extends TelaBase {
     @Override
     protected RecursosGraficos.Alinhamento alinhamento() {
         return RecursosGraficos.Alinhamento.CENTRO;
+    }
+
+    /**
+     * Botão direito sobre uma seta: o Moonlight (jogo transmitido do PC para um iPad) transforma o
+     * dedo parado por 0,65 s em "soltar o esquerdo e apertar o direito". Sem isto, segurar a seta
+     * pararia de repetir nesse instante. A repetição continua no ritmo normal, sem passo extra;
+     * botões de ação e o mapa ignoram o direito, então ele nunca joga um turno a mais.
+     */
+    private boolean continuarSegurando(int telaX, int telaY, int ponteiro) {
+        if (!jogando()) {
+            return false;
+        }
+        Vector2 mundo = recursos.paraMundo(telaX, telaY);
+        Optional<ControleDeToque> seta = layoutDeToque
+                .flatMap(layout -> layout.controleEm(mundo.x, mundo.y))
+                .filter(ControleDeToque::repete);
+        seta.ifPresent(controle -> repeticao.continuar(ponteiro, controle));
+        return seta.isPresent();
     }
 
     /** Recalcula o layout só quando a largura do mundo muda (janela redimensionada ou girada). */

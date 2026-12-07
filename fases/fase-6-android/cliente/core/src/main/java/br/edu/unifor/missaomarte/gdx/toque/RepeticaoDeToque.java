@@ -42,6 +42,22 @@ public final class RepeticaoDeToque {
         }
     }
 
+    /**
+     * O mesmo dedo continua apoiado na seta, mas a entrada chegou como um novo apertar, sem passo
+     * imediato nem o atraso inicial: a repetição segue no ritmo de quem já estava segurando.
+     *
+     * <p>Caso real: no Moonlight (streaming para iPad), o modo Touchscreen solta o botão esquerdo e
+     * aperta o direito quando o dedo fica parado por 0,65 s (o "clique direito" do toque longo).
+     * Para o jogo, isso é o mesmo dedo segurando a seta.
+     */
+    public void continuar(int ponteiro, ControleDeToque controle) {
+        if (controle.repete()) {
+            Dedo dedo = new Dedo(controle);
+            dedo.faltando = INTERVALO;
+            dedos.put(ponteiro, dedo);
+        }
+    }
+
     /** Dedo levantado (ou arrastado para fora do botão). */
     public void soltar(int ponteiro) {
         dedos.remove(ponteiro);
