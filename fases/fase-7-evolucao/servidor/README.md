@@ -1,4 +1,4 @@
-# Servidor da Fase 6
+# Servidor da Fase 7 (idêntico ao da Fase 6)
 
 A API da Fase 5 (contas, login com token, partidas, histórico e ranking global Top 10) pronta para publicação: `GET /api/saude`, porta por `PORT`, encerramento gracioso, `Dockerfile` e roteiro em [`DEPLOY.md`](DEPLOY.md). Spring Boot 3.5.16, Java 17, Gradle 8.7, H2 em arquivo. Decisões no [ADR-007](../../../docs/adr/ADR-007-servidor-e-token-opaco.md) e no [ADR-008](../../../docs/adr/ADR-008-android-toque-e-servidor-configuravel.md).
 

@@ -1,4 +1,4 @@
-# Cliente da Fase 6
+# Cliente da Fase 7 (cópia da Fase 6 + inimigo patrulheiro)
 
 O jogo libGDX em três módulos sobre o mesmo `core`: `lwjgl3` (desktop), `android` (só entra no build se houver Android SDK) e `tools` (ícone e verificador de APIs). Instruções completas, controles e limitações no [README da fase](../README.md); registro técnico em [`../docs/tutorial.md`](../docs/tutorial.md).
 

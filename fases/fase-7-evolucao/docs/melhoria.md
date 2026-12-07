@@ -1,0 +1,59 @@
+# Fase 7: melhoria básica, o inimigo patrulheiro
+
+> **Escopo assumidamente básico.** Não houve tempo para uma melhoria maior (novo sprite, nova mecânica, campanha). Esta fase entrega a menor mudança que ainda é uma melhoria real do jogo, coberta por testes e encaixada na arquitetura: um novo jeito de o inimigo andar.
+
+## O que muda
+
+| | Antes (Fase 6) | Agora (Fase 7) |
+| --- | --- | --- |
+| Fácil e Médio | inimigos sorteiam a direção a cada turno | **igual** |
+| Difícil | 3 inimigos aleatórios | 2 aleatórios e **1 patrulheiro** (o último criado) |
+| Patrulheiro | não existia | anda 1 casa por turno na horizontal, sempre na mesma linha, e inverte o sentido na borda do mapa; começa indo para a direita |
+
+O patrulheiro é previsível: dá para planejar a rota e esperar ele passar. Ele usa o **mesmo desenho** dos outros inimigos (não houve tempo de fazer um sprite novo), então na tela só se reconhece pelo movimento em linha reta.
+
+## Por que foi simples de fazer (a decisão de arquitetura)
+
+Na Fase 1, o movimento do inimigo saiu de dentro da classe `Inimigo` e virou a interface `EstrategiaMovimento` (padrão **Strategy**, princípio **aberto/fechado**). Por isso a melhoria foi:
+
+| Arquivo | Mudança |
+| --- | --- |
+| `domain/MovimentoPatrulha.java` | **novo**: implementa `EstrategiaMovimento` (cerca de 20 linhas de regra) |
+| `application/MissaoFactory.java` | no Difícil, o último inimigo recebe `new MovimentoPatrulha(DIREITA)` em vez do movimento aleatório |
+| `Inimigo`, `Missao`, `Partida`, telas, servidor | **nenhuma mudança** |
+
+```java
+public Posicao proximaPosicao(Posicao atual, Mapa mapa) {
+    Posicao destino = atual.deslocar(sentido);
+    if (mapa.contem(destino)) {
+        return destino;
+    }
+    sentido = oposto(sentido);            // bateu na borda: inverte
+    Posicao volta = atual.deslocar(sentido);
+    return mapa.contem(volta) ? volta : atual;
+}
+```
+
+## Critérios de aceite e testes
+
+| Critério | Teste |
+| --- | --- |
+| anda uma casa por turno, sem mudar de linha | `MovimentoPatrulhaTest.andaEmLinhaReta` |
+| inverte na borda | `MovimentoPatrulhaTest.inverteNaBorda` |
+| nunca sai do mapa (dentro do `Inimigo` de sempre) | `MovimentoPatrulhaTest.nuncaSaiDoMapa` |
+| no Difícil, o último inimigo patrulha (30 sementes, 25 turnos) | `PatrulheiroNaFabricaTest.ultimoInimigoDoDificilPatrulha` |
+| Fácil e Médio sem patrulheiro | `PatrulheiroNaFabricaTest.facilEMedioSemPatrulheiro` |
+| **regressão**: Fácil e Médio idênticos à Fase 6 (posições capturadas rodando a Fase 6, semente 42) | `PatrulheiroNaFabricaTest.facilEMedioIguaisAFase6` |
+| Difícil começa igual à Fase 6 | `PatrulheiroNaFabricaTest.dificilComecaIgualAFase6` |
+
+Resultado: **283 testes** no cliente (os 275 da Fase 6, todos passando sem alteração, e 8 novos); servidor sem mudança, 27 testes.
+
+## Mudança de comportamento intencional
+
+No Difícil, com a mesma semente, os dois inimigos aleatórios também passam a andar diferente da Fase 6: o sorteio deixou de ser dividido com o terceiro. As posições iniciais são as mesmas (o teste `dificilComecaIgualAFase6` confere).
+
+## O que ficou de fora (melhorias futuras)
+
+- Sprite ou cor própria para o patrulheiro e explicação na tela "Como jogar".
+- Patrulha vertical, inverter também ao encontrar um asteroide.
+- Escolher a quantidade de patrulheiros na Nova Missão.
