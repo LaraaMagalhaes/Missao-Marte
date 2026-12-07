@@ -1,0 +1,23 @@
+// Módulo core: domínio, aplicação, infraestrutura e telas libGDX.
+// Não depende de nenhum backend: o mesmo core vai servir ao desktop (Fase 3) e ao Android (Fase 6).
+
+// java-library permite separar o que o core expõe (api) do que é só interno (implementation).
+apply plugin: 'java-library'
+
+dependencies {
+    // "api" porque as classes públicas do pacote gdx estendem tipos do libGDX (Game, Screen);
+    // quem depende do core (lwjgl3, e depois android) precisa enxergar esses tipos.
+    api "com.badlogicgames.gdx:gdx:$gdxVersion"
+
+    testImplementation platform("org.junit:junit-bom:$junitVersion")
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+    testLogging {
+        events 'passed', 'skipped', 'failed'
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+}

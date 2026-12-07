@@ -1,0 +1,10 @@
+# Saídas do Gradle e da IDE
+build/
+.gradle/
+bin/
+out/
+
+# Banco H2 criado ao rodar o servidor (nunca versionar: tem os hashes das senhas e os tokens)
+dados/
+*.mv.db
+*.trace.db

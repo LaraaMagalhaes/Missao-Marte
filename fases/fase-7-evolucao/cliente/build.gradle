@@ -1,0 +1,27 @@
+// Build da raiz: não tem código próprio, só o que é comum aos módulos.
+
+ext {
+    // Único lugar com as versões: core e lwjgl3 leem estas propriedades,
+    // então trocar o libGDX (ou o JUnit) é uma alteração de uma linha.
+    gdxVersion = '1.12.1'
+    junitVersion = '5.10.2'
+}
+
+// Configuração comum dos módulos Java puros (core, lwjgl3, tools). O módulo android usa o plugin
+// do Android, que tem o próprio jeito de compilar, e por isso fica de fora daqui.
+configure(subprojects.findAll { it.name != 'android' }) {
+    apply plugin: 'java'
+
+    group = 'br.edu.unifor'
+    version = '1.0.0'
+
+    repositories {
+        mavenCentral()
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        // Bytecode e API do Java 17, mesmo se o JDK instalado for mais novo (decisão da Fase 2, ADR-004).
+        options.release = 17
+    }
+}

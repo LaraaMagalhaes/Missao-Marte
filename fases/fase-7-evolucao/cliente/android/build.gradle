@@ -1,0 +1,124 @@
+// Módulo android: só o lançador do jogo no celular. O jogo inteiro (regras, telas, rede) está no :core.
+// Este módulo só existe no build quando há Android SDK (ver settings.gradle).
+
+plugins {
+    // AGP 8.6.x: o mais novo que roda no Gradle 8.7 do projeto e compila para a API 35 (ADR-008).
+    id 'com.android.application' version '8.6.1'
+}
+
+repositories {
+    google()
+    mavenCentral()
+}
+
+// Endereço padrão do servidor embutido no app (o jogador pode trocar na tela "Servidor").
+// Padrão: o computador visto de dentro do emulador. Celular no Wi-Fi: -PservidorPadrao=http://<IP do PC>:8080.
+// O valor vira uma constante Java (BuildConfig), então é validado ANTES: só protocolo, máquina e porta,
+// sem aspas, barras invertidas, espaços, caminho ou usuário. Valor fora do formato derruba o build.
+def servidorPadrao = (project.findProperty('servidorPadrao') ?: 'http://10.0.2.2:8080').toString().trim()
+def formatoDoServidor = ~/^https?:\/\/[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?(:(\d{1,5}))?\/?$/
+def partesDoServidor = servidorPadrao =~ formatoDoServidor
+if (!partesDoServidor.matches() || (partesDoServidor.group(3) != null && (partesDoServidor.group(3) as int) !in 1..65535)) {
+    throw new GradleException("servidorPadrao inválido: '${servidorPadrao}'. Use http://máquina:porta ou https://máquina.")
+}
+
+android {
+    namespace 'br.edu.unifor.missaomarte.android'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'br.edu.unifor.missaomarte'
+        // Android 8.0: primeira versão com java.nio.file e java.time, que o core usa.
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+        buildConfigField 'String', 'SERVIDOR_PADRAO', "\"${servidorPadrao}\""
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    buildTypes {
+        debug {
+            // Desde o Android 9, HTTP sem criptografia é bloqueado por padrão. O APK de teste libera,
+            // para falar com o servidor do computador (emulador, Wi-Fi da casa, adb reverse).
+            manifestPlaceholders = [trafegoSemCriptografia: 'true']
+        }
+        release {
+            // O APK publicado só fala HTTPS.
+            manifestPlaceholders = [trafegoSemCriptografia: 'false']
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        main {
+            // As mesmas imagens e sons do desktop, sem cópia: a pasta assets/ da raiz do cliente.
+            assets.srcDirs = [rootProject.file('assets')]
+            // Bibliotecas nativas do libGDX, extraídas dos .jar pela tarefa extrairNativas.
+            jniLibs.srcDirs = [layout.buildDirectory.dir('nativas').get().asFile]
+        }
+    }
+}
+
+// O libGDX publica as bibliotecas nativas (.so) de cada arquitetura dentro de um .jar.
+// O Android precisa delas soltas em <pasta>/<abi>/; sem isso o app abre e fecha na hora.
+def arquiteturas = ['armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64']
+
+configurations {
+    nativas
+}
+
+dependencies {
+    implementation project(':core')
+    implementation "com.badlogicgames.gdx:gdx-backend-android:$gdxVersion"
+    arquiteturas.each { abi ->
+        nativas "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-$abi"
+    }
+}
+
+def extrairNativas = tasks.register('extrairNativas') {
+    group = 'missao marte'
+    description = 'Extrai as bibliotecas nativas do libGDX para build/nativas/<abi>.'
+    inputs.files(configurations.nativas)
+    def destino = layout.buildDirectory.dir('nativas')
+    outputs.dir(destino)
+    doLast {
+        arquiteturas.each { abi ->
+            def jar = configurations.nativas.files.find { it.name.endsWith("natives-${abi}.jar") }
+            project.sync {
+                from zipTree(jar)
+                include '*.so'
+                into destino.get().dir(abi)
+            }
+        }
+    }
+}
+
+// Antes de qualquer build do Android, as .so precisam estar no lugar.
+tasks.matching { it.name == 'preBuild' }.configureEach {
+    dependsOn extrairNativas
+}
+
+// Confere no APK já compilado se algum método do Java usado pelo jogo não existe no Android
+// mínimo (minSdk). Falha o build se achar. Ver VerificadorDeApiAndroid, no módulo tools.
+evaluationDependsOn(':tools')
+
+tasks.register('verificarApiMinima', JavaExec) {
+    group = 'missao marte'
+    description = 'Procura no APK de debug chamadas a métodos do Java ausentes na API mínima do Android.'
+    dependsOn 'assembleDebug'
+    classpath = project(':tools').sourceSets.main.runtimeClasspath
+    mainClass = 'br.edu.unifor.missaomarte.tools.VerificadorDeApiAndroid'
+    args android.sdkDirectory.path,
+            layout.buildDirectory.file('outputs/apk/debug/android-debug.apk').get().asFile.path,
+            android.defaultConfig.minSdk.toString(),
+            android.compileSdk.toString()
+}
