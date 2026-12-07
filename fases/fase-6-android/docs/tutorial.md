@@ -6,13 +6,13 @@ Registro técnico da Fase 6. Tudo o que aparece como executado foi executado nes
 
 **Antes (Fase 5):** jogo só no desktop, com teclado e mouse; endereço do servidor fixo na linha de comando; servidor ouvindo só a própria máquina, sem verificação de saúde nem forma de publicação.
 
-**Depois (Fase 6):** o mesmo `core` roda no desktop e no Android; o jogo tem modo toque (controles grandes, setas que repetem, tecla Voltar, caixa de texto do sistema); o endereço do servidor é escolhido e salvo dentro do jogo; o servidor tem `/api/saude`, porta por `PORT`, Dockerfile e roteiro de publicação.
+**Depois (Fase 6):** o mesmo `core` roda no desktop e no Android; o jogo tem modo toque (controle de celular com direcional e botões redondos, setas que repetem, tecla Voltar, caixa de texto do sistema); o endereço do servidor é escolhido e salvo dentro do jogo; o servidor tem `/api/saude`, porta por `PORT`, Dockerfile e roteiro de publicação.
 
 | Fase 5 | Fase 6 |
 | --- | --- |
 | Só `core` e `lwjgl3` | + `android` (condicional ao SDK) e `tools` |
-| `FitViewport` 800 x 600 | igual no desktop; `ExtendViewport` no modo toque, com os controles na sobra à direita |
-| Botões pequenos no painel | iguais no desktop; no toque, direcional e ações grandes, setas que repetem ao segurar |
+| `FitViewport` 800 x 600 | igual no desktop; `ExtendViewport` no modo toque, com os controles nas sobras dos dois lados |
+| Botões pequenos no painel | iguais no desktop; no toque, controle de celular: direcional em cruz à esquerda (repete ao segurar) e botões redondos Embarcar, Abortar e Pausar à direita |
 | Teclado físico para digitar | celular: caixa de texto do sistema, com as mesmas regras de digitação |
 | `-Dmissaomarte.servidor` fixo | endereço salvo no jogo > padrão do lançador (`-D` no desktop, `-PservidorPadrao` no Android) > `localhost:8080` |
 | Trocar de servidor: reiniciar o jogo | troca na hora; encerra a sessão |
@@ -60,12 +60,12 @@ O verificador tem testes próprios (base de APIs pequena escrita no teste) e tra
 
 O libGDX entrega o dedo como evento de mouse: `touchDown`, `touchDragged` e `touchUp`, com um número de **ponteiro** por dedo. A posição chega em pixels da tela; `RecursosGraficos.paraMundo` usa `viewport.unproject` para converter em unidades do mundo, descontando escala e câmera. Por isso o mesmo código funciona com mouse no desktop e com dedo no celular.
 
-Na partida, `LayoutDeToque.controleEm(x, y)` diz qual botão grande foi tocado. O `ControleDeToque` vira o mesmo `Comando` das teclas: a `Partida` não sabe de onde o comando veio. As setas entram na `RepeticaoDeToque`, que guarda o controle **por ponteiro**: segurar dá um passo a cada 0,2 s depois de 0,35 s, soltar (`touchUp`) ou escorregar para fora (`touchDragged`) para só aquele dedo. No emulador, segurar a seta por 1,2 s deu 6 movimentos (o primeiro passo mais 5 repetições), como previsto.
+Na partida, `LayoutDeToque.controleEm(x, y)` diz qual controle foi tocado (nos botões redondos, só dentro do círculo; o miolo da cruz não conta). O `ControleDeToque` vira o mesmo `Comando` das teclas: a `Partida` não sabe de onde o comando veio. As setas entram na `RepeticaoDeToque`, que guarda o controle **por ponteiro**: segurar dá um passo a cada 0,2 s depois de 0,35 s, soltar (`touchUp`) ou escorregar para fora (`touchDragged`) para só aquele dedo. No emulador, segurar a seta por 1,2 s deu 6 movimentos (o primeiro passo mais 5 repetições), como previsto.
 
 ### Viewports
 
 - `FitViewport(800, 600)` (desktop): mantém 4:3 e põe faixas pretas no que sobra. Nada mudou para quem joga no desktop.
-- `ExtendViewport(800, 600)` (modo toque): mantém a proporção, mas **estende o mundo** na direção que sobra. Num celular de 2400 x 1080 px, o mundo vira ≈ 1333 x 600. As telas dizem como querem o conteúdo (`TelaBase.alinhamento()`): a partida à esquerda, com os controles na sobra; as outras centralizadas, com o fundo estrelado nas laterais.
+- `ExtendViewport(800, 600)` (modo toque): mantém a proporção, mas **estende o mundo** na direção que sobra. Num celular de 2400 x 1080 px, o mundo vira ≈ 1333 x 600. Todas as telas ficam centralizadas, com o fundo estrelado nas laterais; na partida, as duas sobras recebem os controles: direcional à esquerda e botões de ação à direita, onde ficam os polegares.
 
 ### HTTP sem criptografia e a exceção do debug
 
@@ -168,7 +168,7 @@ Cliente: **259** (256 do `core`, 50 deles novos, e 3 do `tools`). Servidor: **27
 | `ServidorEscolhidoTest` | 4 | precedência; leitura preguiçosa e uma só; salvar e restaurar gravando só 3 chaves, sem senha nem token; valor salvo inválido ignorado |
 | `TrocaDeServidorTest` | 3 | trocar encerra a sessão e revoga no servidor antigo; mesmo endereço não desconecta; restaurar o padrão também encerra |
 | `FormularioServidorTest` | 5 | começa no atual; caracteres e limites; definir texto; montar com validação; apagar e carregar |
-| `LayoutDeToqueTest` | 9 | contém o ponto, inclusive bordas; botões dentro da área, ≥ 60 unidades e sem sobreposição em 5 larguras; sem sobra, sem layout; botão no centro; botão vira comando e só setas repetem |
+| `LayoutDeToqueTest` | 9 | contém o ponto, inclusive bordas; em 4 larguras, setas na sobra da esquerda, ações na da direita, ≥ 40 unidades e nada sobreposto (círculos comparados como círculos); formato de controle (Embarcar maior e mais baixo, Abortar na diagonal, Pausar acima); 16:9 e 4:3 sem layout; centro de cada botão, canto fora do círculo e miolo da cruz; botão vira comando, só setas repetem, não há botão de som |
 | `RepeticaoDeToqueTest` | 4 | atraso e intervalo; soltar por ponteiro; ações não repetem; um passo por quadro e troca de seta |
 | `TeclasEquivalentesTest` | 2 | Voltar vale Esc; A embarca, B aborta, direcional = setas |
 | `FormularioContaTest`, `FormularioNovaPartidaTest` | +1 cada | definir texto com as mesmas regras; nome da conta não muda |
@@ -202,7 +202,7 @@ Arquivo completo: [`evidencias/apk-inspecao.txt`](evidencias/apk-inspecao.txt). 
 
 ### Desktop em modo toque
 
-`.\gradlew.bat :lwjgl3:capturarTelas "-Dmissaomarte.toque=true"`, com o servidor da Fase 6 no ar. O roteiro **toca** (pelo mesmo `touchDown` do dedo) no botão Servidor, na opção do menu, em "Fácil", no "-" do mapa, em "Decolar!" e nos controles grandes, e vence a partida da semente 1 (56 pontos, 24 movimentos) **só com toques**.
+`.\gradlew.bat :lwjgl3:capturarTelas "-Dmissaomarte.toque=true"`, com o servidor da Fase 6 no ar. O roteiro **toca** (pelo mesmo `touchDown` do dedo) no botão Servidor, na opção do menu, em "Fácil", no "-" do mapa, em "Decolar!" e no direcional e nos botões de ação, e vence a partida da semente 1 (56 pontos, 24 movimentos) **só com toques**.
 
 | Arquivo | Momento |
 | --- | --- |
@@ -211,7 +211,8 @@ Arquivo completo: [`evidencias/apk-inspecao.txt`](evidencias/apk-inspecao.txt). 
 | `t03-servidor-aviso-http.png` | `jogo.exemplo.com` com HTTP: aviso |
 | `t04-servidor-teste-falhou.png` | "Testar conexão" num nome que não responde: falha, sem travar |
 | `t05-servidor-teste-ok.png` | padrão restaurado e teste com sucesso |
-| `t06` a `t10` | nova missão por toques, partida com os controles grandes, três a bordo, vitória, ranking |
+| `t06-nome-em-edicao.png` | clique no campo do nome: borda destacada e "Digite seu nome pelo teclado do computador" |
+| `t07` a `t11` | nova missão por toques, partida com o direcional à esquerda e os botões redondos à direita, três a bordo, vitória, ranking |
 
 `01` a `24`: o roteiro do desktop da Fase 5, refeito sem o modo toque contra o servidor da Fase 6. As chamadas ao servidor foram as mesmas da Fase 5 (4 cadastros, 9 partidas, histórico, ranking, logout, senha errada e duas falhas de conexão de propósito).
 
@@ -222,8 +223,9 @@ APK de debug instalado no emulador `Pixel_6` e usado por toques do `adb` (`input
 | Arquivo | O que mostra |
 | --- | --- |
 | `android-01-menu-toque.png` | menu em 2400 x 1080, conteúdo centralizado, fundo nas laterais |
-| `android-02-partida-controles.png` | partida com os controles grandes à direita e o painel sem os botões pequenos |
-| `android-03-seta-segurada.png` | 1 toque na seta direita + seta para cima segurada 1,2 s = 7 movimentos |
+| `android-02-partida-controles.png` | partida com o mapa e o painel no meio, direcional em cruz à esquerda e Embarcar, Abortar e Pausar redondos à direita |
+| `android-03-seta-segurada.png` | 1 toque no braço direito da cruz + seta para cima segurada 1,2 s: a nave sobe até a borda (6 movimentos) |
+| `android-12-nome-caixa-do-sistema.png` | toque no nome da Nova Missão abre a caixa "Nome do piloto" do Android |
 | `android-06-senha-caixa-do-sistema.png` | caixa de texto do Android para a senha, só com pontos |
 | `android-04-servidor-teste-ok.png` | "Servidor respondeu em http://10.0.2.2:8081" (HTTP do debug funcionando) |
 | `android-05-servidor-salvo.png` | salvo; depois de fechar e abrir o app, continua "salvo neste aparelho" |
@@ -265,5 +267,5 @@ Arquivos do `gdx` alterados e por quê: `RecursosGraficos` (dois viewports e ali
 2. **Assinatura e publicação:** o release sai sem assinatura; publicar exigiria uma chave (fora do repositório) e, provavelmente, libGDX 1.13 ou mais novo pelas páginas de 16 KB.
 3. **Ranking por dificuldade:** o global mistura fácil, médio e difícil (vem da Fase 5); uma melhoria na Fase 7 com a mesma porta.
 4. **Reenvio offline:** se o celular perder a rede no fim da partida, o resultado se perde; guardar a partida pendente em `PreferenciasDeTexto` e reenviar ao abrir.
-5. **Layout para tablets e telas 4:3:** sem sobra à direita, a partida usa os botões pequenos; um layout com os controles sobrepostos ao mapa resolveria.
+5. **Layout para tablets e telas 16:9 ou 4:3:** sem sobra suficiente dos lados, a partida usa os botões pequenos do painel; um layout com os controles sobrepostos ao mapa resolveria.
 6. **Menus pequenos para o dedo:** as opções do menu ficam com cerca de 27 dp num celular 20:9; aumentá-las no modo toque.

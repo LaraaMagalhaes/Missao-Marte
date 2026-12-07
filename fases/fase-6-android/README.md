@@ -90,10 +90,10 @@ Outras tarefas:
 | Menu | toque na opção; botão **Servidor** no canto | `1` a `6`, setas, `Enter`, `F3` servidor |
 | Entrar / criar conta | toque no campo abre a **caixa de texto do sistema** (senha com teclado de senha, começando vazia) | digitar, `Tab`, `F2`, `F3`, `Enter` |
 | Servidor | toque nos campos, **HTTPS**, **Testar conexão**, **Salvar**, **Padrão**, **Voltar** | digitar, `Tab`, `F2` HTTPS, `F5` testa, `Enter` salva, `F6` padrão |
-| Partida | à direita: setas (**segure para repetir**), **Embarcar**, **Pausar**, **Abortar**, **Som**; toque numa célula anda até ela, na nave embarca | `W A S D` ou setas, `C`, `P`, `Q`/`Esc` |
+| Partida | **direcional em cruz à esquerda** (segure para repetir); **Embarcar**, **Abortar** e **Pausar** redondos à direita; toque numa célula anda até ela, na nave embarca | `W A S D` ou setas, `C`, `P`, `Q`/`Esc` |
 | Controle Bluetooth | direcional = setas, **A** embarca, **B** = `Esc` | — |
 
-Telas 4:3 ou 16:10 não têm sobra à direita: a partida usa os botões pequenos do painel, como no desktop.
+Telas 16:9 ou 4:3 não têm sobra suficiente dos lados: a partida usa os botões pequenos do painel, como no desktop.
 
 ## Servidor: publicação
 

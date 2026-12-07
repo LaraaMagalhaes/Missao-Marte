@@ -31,8 +31,8 @@ O compilador do Android (D8) converte recursos da **linguagem** (lambdas, `recor
 ### Toque e tela
 
 - `ModoDeEntrada` (decidido pelo lançador): desktop comum, desktop com `-Dmissaomarte.toque=true` (janela 1200 x 540, mouse no papel do dedo) ou celular (toque e caixa de texto do sistema).
-- Desktop comum: `FitViewport` 800 x 600, como sempre. Modo toque: `ExtendViewport` 800 x 600, que estende o mundo na largura que sobra (≈ 1333 x 600 num celular 20:9). A partida fica à esquerda e a sobra recebe os controles grandes; as outras telas ficam centralizadas.
-- `LayoutDeToque` (puro) posiciona direcional, Embarcar, Pausar, Abortar e Som conforme a sobra, sem sobreposição e com pelo menos 60 unidades por botão. Sem sobra suficiente (4:3, 16:10), a partida usa os botões pequenos do painel lateral, os mesmos do desktop.
+- Desktop comum: `FitViewport` 800 x 600, como sempre. Modo toque: `ExtendViewport` 800 x 600, que estende o mundo na largura que sobra (≈ 1333 x 600 num celular 20:9). Todas as telas ficam centralizadas; na partida, as sobras dos dois lados recebem os controles.
+- `LayoutDeToque` (puro) imita um controle de celular: direcional em cruz à esquerda e botões redondos à direita (Embarcar grande e mais baixo, Abortar menor na diagonal, Pausar acima), sem sobreposição e com tamanho de referência para 20:9 que diminui até 75% em telas menos largas. O som fica no botão do canto, como em todas as telas. Sem sobra suficiente (16:9, 4:3), a partida usa os botões pequenos do painel lateral, os mesmos do desktop.
 - `RepeticaoDeToque` (puro): só as setas repetem, por ponteiro, depois de 0,35 s e a cada 0,2 s, no máximo um passo por quadro. Cada repetição é um turno e gasta 1 ponto, como uma tecla.
 - `TeclasEquivalentes`: Voltar do Android vale `Esc` (voltar, abandonar a partida, sair no menu); botão A do controle vale `C` (embarcar) e B vale `Esc`. O jogo captura a tecla Voltar (`setCatchKey`).
 - Caixa de texto nativa (`getTextInput`): senha com o teclado de senha e começando vazia; a resposta volta à thread do jogo por `postRunnable`, e os formulários aplicam as mesmas regras da digitação a cada caractere.
@@ -64,4 +64,4 @@ O compilador do Android (D8) converte recursos da **linguagem** (lambdas, `recor
 - Os avisos do Lint (2, nenhum erro) ficam registrados: orientação fixa (`DiscouragedApi`) e `allowBackup` sem regras de extração (`DataExtractionRules`).
 - Bibliotecas nativas do libGDX 1.12.1 provavelmente não estão alinhadas para aparelhos com páginas de 16 KB, exigência recente da Play Store; não afeta o emulador nem o APK de debug. O app não é publicado na loja.
 - APK de release sem assinatura: serve para inspecionar o manifesto, não para instalar.
-- Botões do menu ficam com cerca de 27 dp num celular 20:9 (abaixo dos 48 dp recomendados), mas são largos; os da partida passam de 60 unidades (≈ 44 dp no menor caso testado, ≈ 75 dp num 20:9, ambos numa tela de 1080 px de altura e 420 dpi).
+- Botões do menu ficam com cerca de 27 dp num celular 20:9 (abaixo dos 48 dp recomendados), mas são largos; os controles da partida, num celular 20:9 de 1080 px e 420 dpi, ficam com cerca de 44 dp por braço da cruz, 66 dp no Embarcar, 49 dp no Abortar e 38 dp no Pausar (menor de propósito, por ser pouco usado e ficar longe do polegar).
