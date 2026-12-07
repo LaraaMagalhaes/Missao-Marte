@@ -256,10 +256,10 @@ public class TelaPartida extends TelaBase {
 
     // ------------------------------------------------------------------ modo toque
 
-    /** A partida fica à esquerda; a sobra à direita do mundo estendido recebe os controles grandes. */
+    /** Mapa e painel no meio; as sobras dos dois lados recebem o direcional e os botões de ação. */
     @Override
     protected RecursosGraficos.Alinhamento alinhamento() {
-        return RecursosGraficos.Alinhamento.ESQUERDA;
+        return RecursosGraficos.Alinhamento.CENTRO;
     }
 
     /** Recalcula o layout só quando a largura do mundo muda (janela redimensionada ou girada). */
@@ -275,10 +275,6 @@ public class TelaPartida extends TelaBase {
     /** Um controle tocado: o mesmo efeito da tecla correspondente. As setas entram na repetição. */
     private void acionar(ControleDeToque controle, int ponteiro) {
         assets.tocar(Som.CLIQUE);
-        if (controle == ControleDeToque.SOM) {
-            jogo.alternarSom();
-            return;
-        }
         if (!jogando()) {
             return;
         }
@@ -301,45 +297,82 @@ public class TelaPartida extends TelaBase {
         }
     }
 
+    /**
+     * Controles no jeito dos de celular: à esquerda, um direcional em cruz sobre uma base redonda
+     * translúcida; à direita, botões redondos com sombra (Embarcar, Abortar, Pausar). Botão
+     * apertado clareia; fora de jogo (pausa, fim), tudo fica esmaecido.
+     */
     private void desenharControlesDeToque(LayoutDeToque layout) {
         boolean ativo = jogando();
+        float transparencia = ativo ? 1f : 0.45f;
+        float cx = layout.centroDoDirecionalX();
+        float cy = layout.centroDoDirecionalY();
+        float celula = layout.area(ControleDeToque.CIMA).largura();
+
         formas(ShapeType.Filled, formas -> {
-            for (Map.Entry<ControleDeToque, AreaDeToque> par : layout.areas().entrySet()) {
-                AreaDeToque area = par.getValue();
-                Color cor = new Color(corDoEstilo(estiloDoControle(par.getKey())));
-                if (repeticao.pressionado(par.getKey())) {
-                    cor.add(0.15f, 0.15f, 0.15f, 0f);
+            // Base do direcional e cruz (miolo + braços), como a peça de um controle de videogame.
+            formas.setColor(0.05f, 0.04f, 0.13f, 0.55f * transparencia);
+            formas.circle(cx, cy, celula * 1.95f, 48);
+            formas.setColor(0f, 0f, 0f, 0.35f * transparencia);
+            Pincel.arredondado(formas, cx - celula / 2f + 3f, cy - 1.5f * celula - 4f, celula, 3f * celula, 10f);
+            Pincel.arredondado(formas, cx - 1.5f * celula + 3f, cy - celula / 2f - 4f, 3f * celula, celula, 10f);
+            formas.setColor(new Color(0.16f, 0.17f, 0.38f, 0.95f * transparencia));
+            Pincel.arredondado(formas, cx - celula / 2f, cy - 1.5f * celula, celula, 3f * celula, 10f);
+            Pincel.arredondado(formas, cx - 1.5f * celula, cy - celula / 2f, 3f * celula, celula, 10f);
+            for (ControleDeToque seta : new ControleDeToque[] {
+                ControleDeToque.CIMA, ControleDeToque.ESQUERDA, ControleDeToque.BAIXO, ControleDeToque.DIREITA}) {
+                if (repeticao.pressionado(seta)) {
+                    AreaDeToque area = layout.area(seta);
+                    formas.setColor(0.35f, 0.40f, 0.75f, 0.95f);
+                    Pincel.arredondado(formas, area.x(), area.y(), area.largura(), area.altura(), 10f);
                 }
-                if (!ativo && par.getKey() != ControleDeToque.SOM) {
-                    cor.a *= 0.45f;
-                }
-                formas.setColor(0f, 0f, 0f, 0.35f);
-                Pincel.arredondado(formas, area.x() + 3f, area.y() - 4f, area.largura(), area.altura(), 14f);
-                formas.setColor(cor);
-                Pincel.arredondado(formas, area.x(), area.y(), area.largura(), area.altura(), 14f);
             }
-            formas.setColor(TEXTO);
+            formas.setColor(0.10f, 0.11f, 0.26f, transparencia);
+            formas.circle(cx, cy, celula * 0.28f, 24);
+            formas.setColor(1f, 1f, 1f, 0.9f * transparencia);
             for (ControleDeToque seta : new ControleDeToque[] {
                 ControleDeToque.CIMA, ControleDeToque.ESQUERDA, ControleDeToque.BAIXO, ControleDeToque.DIREITA}) {
                 AreaDeToque area = layout.area(seta);
-                Pincel.seta(formas, area.centroX(), area.centroY(), area.altura() * 0.5f, anguloDaSeta(seta));
+                Pincel.seta(formas, area.centroX(), area.centroY(), area.largura() * 0.42f, anguloDaSeta(seta));
             }
-            AreaDeToque som = layout.area(ControleDeToque.SOM);
-            Pincel.altoFalante(formas, som.centroX() - 8f, som.centroY(), Math.min(34f, som.altura() * 0.5f),
-                    !assets.somLigado());
+
+            // Botões de ação redondos.
+            for (ControleDeToque acao : new ControleDeToque[] {
+                ControleDeToque.EMBARCAR, ControleDeToque.ABORTAR, ControleDeToque.PAUSAR}) {
+                AreaDeToque area = layout.area(acao);
+                float raio = area.largura() / 2f;
+                Color cor = new Color(corDoEstilo(estiloDoControle(acao)));
+                cor.a *= transparencia;
+                formas.setColor(0f, 0f, 0f, 0.35f * transparencia);
+                formas.circle(area.centroX() + 3f, area.centroY() - 4f, raio, 40);
+                formas.setColor(cor);
+                formas.circle(area.centroX(), area.centroY(), raio, 40);
+                formas.setColor(1f, 1f, 1f, 0.12f * transparencia);
+                formas.circle(area.centroX() - raio * 0.25f, area.centroY() + raio * 0.25f, raio * 0.55f, 32);
+            }
+            // Pausar: o símbolo de pausa (duas barras) no lugar do texto.
+            AreaDeToque pausar = layout.area(ControleDeToque.PAUSAR);
+            float barra = pausar.largura() * 0.12f;
+            float alturaBarra = pausar.largura() * 0.40f;
+            formas.setColor(1f, 1f, 1f, 0.95f * transparencia);
+            formas.rect(pausar.centroX() - barra * 1.6f, pausar.centroY() - alturaBarra / 2f, barra, alturaBarra);
+            formas.rect(pausar.centroX() + barra * 0.6f, pausar.centroY() - alturaBarra / 2f, barra, alturaBarra);
         });
         formas(ShapeType.Line, formas -> {
-            formas.setColor(BORDA_PAINEL);
-            for (AreaDeToque area : layout.areas().values()) {
-                Pincel.contornoArredondado(formas, area.x(), area.y(), area.largura(), area.altura(), 14f);
+            formas.setColor(BORDA_PAINEL.r, BORDA_PAINEL.g, BORDA_PAINEL.b, BORDA_PAINEL.a * transparencia);
+            formas.circle(cx, cy, celula * 1.95f, 48);
+            for (ControleDeToque acao : new ControleDeToque[] {
+                ControleDeToque.EMBARCAR, ControleDeToque.ABORTAR, ControleDeToque.PAUSAR}) {
+                AreaDeToque area = layout.area(acao);
+                formas.circle(area.centroX(), area.centroY(), area.largura() / 2f, 40);
             }
         });
         textos(() -> {
-            for (ControleDeToque acao : new ControleDeToque[] {
-                ControleDeToque.EMBARCAR, ControleDeToque.PAUSAR, ControleDeToque.ABORTAR}) {
-                AreaDeToque area = layout.area(acao);
-                textoCentralizado(acao.rotulo(), area.centroX(), area.centroY() + 11f, 1.35f, TEXTO);
-            }
+            Color cor = new Color(1f, 1f, 1f, transparencia);
+            AreaDeToque embarcar = layout.area(ControleDeToque.EMBARCAR);
+            textoCentralizado("Embarcar", embarcar.centroX(), embarcar.centroY() + 8f, embarcar.largura() / 96f, cor);
+            AreaDeToque abortar = layout.area(ControleDeToque.ABORTAR);
+            textoCentralizado("Abortar", abortar.centroX(), abortar.centroY() + 7f, abortar.largura() / 85f, cor);
         });
     }
 
@@ -829,7 +862,7 @@ public class TelaPartida extends TelaBase {
                 textoQuebrado(avisoRanking, x, y, PAINEL_LARGURA - 28f, 0.85f, ALERTA);
             }
             textoCentralizado(layoutDeToque.isPresent()
-                    ? "Toque: setas à direita (segure para repetir) ou toque numa célula para andar, na nave para embarcar"
+                    ? "Toque: direcional à esquerda (segure para repetir), Embarcar e Abortar à direita, ou toque numa célula"
                     : "Teclado: W A S D ou setas, C embarca, P pausa   |   Mouse: clique numa célula para "
                             + "andar, na nave para embarcar", 400f, 22f, 0.78f, TEXTO_SECUNDARIO);
         });

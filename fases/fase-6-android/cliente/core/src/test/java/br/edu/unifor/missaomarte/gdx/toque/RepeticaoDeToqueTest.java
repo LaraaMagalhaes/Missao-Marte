@@ -43,7 +43,7 @@ class RepeticaoDeToqueTest {
     @DisplayName("botões de ação não repetem")
     void acoesNaoRepetem() {
         for (ControleDeToque acao : List.of(ControleDeToque.EMBARCAR, ControleDeToque.ABORTAR,
-                ControleDeToque.PAUSAR, ControleDeToque.SOM)) {
+                ControleDeToque.PAUSAR)) {
             repeticao.pressionar(0, acao);
             assertEquals(List.of(), repeticao.avancar(5f), acao.name());
         }

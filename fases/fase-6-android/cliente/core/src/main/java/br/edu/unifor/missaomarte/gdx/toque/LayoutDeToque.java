@@ -6,65 +6,87 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Onde ficam os botões grandes da partida no modo toque. Java puro, testado sem janela.
+ * Onde ficam os controles da partida no modo toque, no jeito dos controles de celular. Java puro,
+ * testado sem janela.
  *
- * <p>A partida ocupa os 800 primeiros do mundo; o que sobra à direita (num celular 20:9, uns 530)
- * recebe os controles: o direcional embaixo, em cruz, e acima dele uma grade 2 x 2 com Embarcar,
- * Pausar, Abortar e Som. Tudo acompanha a largura da sobra, com um teto de tamanho para não
- * ficar enorme em telas muito largas.
+ * <p>A partida (mapa e painel, 800 de largura) fica no meio do mundo estendido, e a sobra se divide
+ * entre os dois lados, onde ficam os polegares:
+ * <ul>
+ *   <li><b>esquerda</b>: direcional em cruz, como o de um controle de videogame;</li>
+ *   <li><b>direita</b>: Embarcar (o botão redondo maior, embaixo, como o "A"), Abortar (menor, na
+ *       diagonal acima, como o "B") e Pausar (pequeno, mais acima, longe do polegar).</li>
+ * </ul>
+ * Coordenadas no mundo com o conteúdo de 0 a 800: o lado esquerdo tem x negativo.
  *
- * <p>Sem sobra suficiente (tela 4:3 ou quase), não há layout: a partida continua com os botões
- * pequenos do painel lateral, os mesmos do desktop.
+ * <p>Os tamanhos são os de referência para um celular 20:9 (sobra de cerca de 266 de cada lado) e
+ * diminuem um pouco em telas menos largas. Sem sobra suficiente (16:9, 4:3), não há layout: a
+ * partida usa os botões pequenos do painel, os mesmos do desktop.
  */
 public final class LayoutDeToque {
 
-    /** Largura onde começa a área livre: o fim do conteúdo da partida. */
-    public static final float INICIO = 800f;
-    /** Menor sobra que comporta os controles com um tamanho que ainda dá para tocar. */
-    public static final float SOBRA_MINIMA = 240f;
+    /** Largura do conteúdo da partida, que fica no meio. */
+    public static final float CONTEUDO = 800f;
+    /** Menor sobra de cada lado que ainda comporta os controles num tamanho que dá para tocar. */
+    public static final float LADO_MINIMO = 200f;
+    /** Sobra de cada lado num celular 20:9, para a qual os tamanhos de referência foram pensados. */
+    static final float LADO_REFERENCIA = 266f;
     static final float ALTURA = 600f;
-    static final float MARGEM = 14f;
-    static final float ESPACO = 10f;
-    static final float SETA_MAXIMA = 110f;
-    static final float ACAO_ALTURA_MAXIMA = 70f;
 
+    /** Tamanhos de referência, em unidades do mundo. */
+    static final float CELULA_DIRECIONAL = 64f;
+    static final float DIAMETRO_EMBARCAR = 96f;
+    static final float DIAMETRO_ABORTAR = 72f;
+    static final float DIAMETRO_PAUSAR = 56f;
+    private static final float MARGEM_INFERIOR = 40f;
+
+    private final float lado;
     private final Map<ControleDeToque, AreaDeToque> areas;
 
-    private LayoutDeToque(Map<ControleDeToque, AreaDeToque> areas) {
+    private LayoutDeToque(float lado, Map<ControleDeToque, AreaDeToque> areas) {
+        this.lado = lado;
         this.areas = Collections.unmodifiableMap(areas);
     }
 
-    /** Layout para um mundo desta largura; vazio se não sobra espaço à direita da partida. */
+    /** Layout para um mundo desta largura; vazio se a sobra de cada lado não comporta os controles. */
     public static Optional<LayoutDeToque> para(float larguraDoMundo) {
-        float sobra = larguraDoMundo - INICIO;
-        if (sobra < SOBRA_MINIMA) {
+        float lado = (larguraDoMundo - CONTEUDO) / 2f;
+        if (lado < LADO_MINIMO) {
             return Optional.empty();
         }
-        float util = sobra - 2 * MARGEM;
-        float x0 = INICIO + MARGEM;
-
-        // Direcional: 3 x 3 células, só as do meio de cada lado são botões.
-        float seta = Math.min(SETA_MAXIMA, (util - 2 * ESPACO) / 3f);
-        float cruz = 3 * seta + 2 * ESPACO;
-        float cruzX = x0 + (util - cruz) / 2f;
-        float cruzY = MARGEM;
-
+        float escala = Math.min(1f, lado / LADO_REFERENCIA);
         Map<ControleDeToque, AreaDeToque> areas = new EnumMap<>(ControleDeToque.class);
-        areas.put(ControleDeToque.CIMA, new AreaDeToque(cruzX + seta + ESPACO, cruzY + 2 * (seta + ESPACO), seta, seta));
-        areas.put(ControleDeToque.ESQUERDA, new AreaDeToque(cruzX, cruzY + seta + ESPACO, seta, seta));
-        areas.put(ControleDeToque.DIREITA, new AreaDeToque(cruzX + 2 * (seta + ESPACO), cruzY + seta + ESPACO, seta, seta));
-        areas.put(ControleDeToque.BAIXO, new AreaDeToque(cruzX + seta + ESPACO, cruzY, seta, seta));
 
-        // Ações: grade 2 x 2 acima do direcional.
-        float acaoLargura = (util - ESPACO) / 2f;
-        float acaoAltura = Math.min(ACAO_ALTURA_MAXIMA, acaoLargura * 0.6f);
-        float linhaDeBaixo = cruzY + cruz + 3 * ESPACO;
-        float linhaDeCima = linhaDeBaixo + acaoAltura + ESPACO;
-        areas.put(ControleDeToque.EMBARCAR, new AreaDeToque(x0, linhaDeCima, acaoLargura, acaoAltura));
-        areas.put(ControleDeToque.PAUSAR, new AreaDeToque(x0 + acaoLargura + ESPACO, linhaDeCima, acaoLargura, acaoAltura));
-        areas.put(ControleDeToque.ABORTAR, new AreaDeToque(x0, linhaDeBaixo, acaoLargura, acaoAltura));
-        areas.put(ControleDeToque.SOM, new AreaDeToque(x0 + acaoLargura + ESPACO, linhaDeBaixo, acaoLargura, acaoAltura));
-        return Optional.of(new LayoutDeToque(areas));
+        // Direcional: cruz de 3 x 3 células no centro da sobra da esquerda; só os braços são botões.
+        float celula = CELULA_DIRECIONAL * escala;
+        float cruzX = -lado / 2f;
+        float cruzY = MARGEM_INFERIOR + 1.5f * celula + 14f * escala;
+        areas.put(ControleDeToque.CIMA, quadrado(cruzX, cruzY + celula, celula));
+        areas.put(ControleDeToque.BAIXO, quadrado(cruzX, cruzY - celula, celula));
+        areas.put(ControleDeToque.ESQUERDA, quadrado(cruzX - celula, cruzY, celula));
+        areas.put(ControleDeToque.DIREITA, quadrado(cruzX + celula, cruzY, celula));
+
+        // Ações: Embarcar embaixo, Abortar na diagonal acima e à esquerda, Pausar mais acima.
+        float embarcar = DIAMETRO_EMBARCAR * escala;
+        float abortar = DIAMETRO_ABORTAR * escala;
+        float pausar = DIAMETRO_PAUSAR * escala;
+        float embarcarX = CONTEUDO + lado / 2f + 20f * escala;
+        float embarcarY = MARGEM_INFERIOR + embarcar / 2f + 20f * escala;
+        float distancia = (embarcar + abortar) / 2f + 14f * escala;
+        float diagonal = distancia * 0.7071f;
+        areas.put(ControleDeToque.EMBARCAR, quadrado(embarcarX, embarcarY, embarcar));
+        areas.put(ControleDeToque.ABORTAR, quadrado(embarcarX - diagonal, embarcarY + diagonal, abortar));
+        areas.put(ControleDeToque.PAUSAR, quadrado(CONTEUDO + lado / 2f, embarcarY + 2.6f * embarcar, pausar));
+        return Optional.of(new LayoutDeToque(lado, areas));
+    }
+
+    /** Área quadrada com centro em (x, y); nos botões redondos é o quadrado em volta do círculo. */
+    private static AreaDeToque quadrado(float centroX, float centroY, float lado) {
+        return new AreaDeToque(centroX - lado / 2f, centroY - lado / 2f, lado, lado);
+    }
+
+    /** Sobra do mundo de cada lado da partida. */
+    public float lado() {
+        return lado;
     }
 
     public Map<ControleDeToque, AreaDeToque> areas() {
@@ -75,11 +97,27 @@ public final class LayoutDeToque {
         return areas.get(controle);
     }
 
-    /** Controle sob o ponto (em unidades do mundo), ou vazio. */
+    /** Centro da cruz do direcional (para desenhar a base e o miolo). */
+    public float centroDoDirecionalX() {
+        return area(ControleDeToque.CIMA).centroX();
+    }
+
+    public float centroDoDirecionalY() {
+        return area(ControleDeToque.ESQUERDA).centroY();
+    }
+
+    /** Controle sob o ponto (em unidades do mundo), ou vazio. Botões redondos respondem dentro do círculo. */
     public Optional<ControleDeToque> controleEm(float x, float y) {
         return areas.entrySet().stream()
-                .filter(par -> par.getValue().contem(x, y))
+                .filter(par -> par.getKey().redondo() ? dentroDoCirculo(par.getValue(), x, y) : par.getValue().contem(x, y))
                 .map(Map.Entry::getKey)
                 .findFirst();
+    }
+
+    private static boolean dentroDoCirculo(AreaDeToque area, float x, float y) {
+        float dx = x - area.centroX();
+        float dy = y - area.centroY();
+        float raio = area.largura() / 2f;
+        return dx * dx + dy * dy <= raio * raio;
     }
 }

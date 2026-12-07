@@ -150,22 +150,25 @@ public final class CapturaDeTelas extends MissaoMarteJogo {
         MenuPrincipal menu = MenuPrincipal.convidado();
         float meioDaOpcao = menu.baseDaFaixa(MenuPrincipal.Opcao.NOVA_MISSAO) + MenuPrincipal.ALTURA_LINHA / 2f;
         tocar(MenuPrincipal.X + MenuPrincipal.LARGURA / 2f, meioDaOpcao, 30);
+        tocar(400f, 439f, 20); // campo do nome: fica destacado, com cursor
+        capturar("t06-nome-em-edicao");
+        digitar("Lara");
         tocar(130f + 173f / 2f, 354f, 10); // "Fácil"
         tocar(152f, 220f, 8); // "-": mapa 9 x 9
         tocar(152f, 220f, 20); // "-": mapa 7 x 7
-        capturar("t06-nova-missao-toque");
+        capturar("t07-nova-missao-toque");
         passo(1, () -> sorteio.setSeed(1));
         tocar(585f, 121f, 40); // "Decolar!"
-        capturar("t07-partida-toque");
+        capturar("t08-partida-toque");
         for (int i = 0; i < COMANDOS_DA_VITORIA.length(); i++) {
             tocarControle(controleDoComando(COMANDOS_DA_VITORIA.charAt(i)), QUADROS_ENTRE_TECLAS);
             if (i == 18) {
-                capturar("t08-partida-tres-a-bordo-toque", 20);
+                capturar("t09-partida-tres-a-bordo-toque", 20);
             }
         }
-        capturar("t09-vitoria-toque", 45);
+        capturar("t10-vitoria-toque", 45);
         tocar(365f, 210f, 40); // "Ver ranking"
-        capturar("t10-ranking-toque");
+        capturar("t11-ranking-toque");
     }
 
     private static ControleDeToque controleDoComando(char comando) {
