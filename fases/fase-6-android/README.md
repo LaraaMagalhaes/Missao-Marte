@@ -47,9 +47,10 @@ fase-6-android/
 **Desktop** (terminal 2), na pasta `cliente`:
 
 ```powershell
-.\gradlew.bat clean build                                     # 259 testes; com SDK, gera também os APKs
+.\gradlew.bat clean build                                     # 276 testes; com SDK, gera também os APKs
 .\gradlew.bat :lwjgl3:run --console=plain                     # como na Fase 5
 .\gradlew.bat :lwjgl3:run "-Dmissaomarte.toque=true" --console=plain   # modo toque, janela 1200 x 540
+.\gradlew.bat :lwjgl3:run "-Dmissaomarte.toque=true" "-Dmissaomarte.janela=1800x810" --console=plain   # janela maior
 ```
 
 > No PowerShell, opções `-D...` e `-P...` com ponto no nome precisam de aspas: sem elas, o PowerShell corta `-Dmissaomarte.toque=true` no ponto e o Gradle responde "Task '.toque=true' not found".
@@ -95,6 +96,21 @@ Outras tarefas:
 
 Telas 16:9 ou 4:3 não têm sobra suficiente dos lados: a partida usa os botões pequenos do painel, como no desktop.
 
+## Testar pelo iPad (Sunshine + Moonlight)
+
+Sem celular com cabo de dados, dá para jogar o modo toque com o dedo transmitindo o PC para um iPad: o Sunshine (no PC) envia a tela e o Moonlight (no iPad) devolve os toques como mouse.
+
+1. No Moonlight do iPad, em **Settings**, deixe **Touch Mode** em **Touchscreen** (o dedo vira o mouse no ponto tocado; em Trackpad, o dedo move o cursor como num notebook).
+2. No PC, com o servidor no ar se for jogar conectado, abra o jogo pela pasta `cliente`, numa janela 20:9 que caiba no monitor:
+   ```powershell
+   .\gradlew.bat :lwjgl3:run "-Dmissaomarte.toque=true" "-Dmissaomarte.janela=1800x810" --console=plain
+   ```
+3. No iPad, abra o **Desktop** no Moonlight. Se a janela ficar pequena, **pinça** dá zoom e **dois dedos** movem a imagem.
+4. Para digitar o nome ou a senha, toque no campo e abra o teclado do iPad com **três dedos** na tela.
+5. Para sair da transmissão, deslize a partir da **borda esquerda** do iPad.
+
+Segurar uma seta funciona: o Moonlight troca o botão esquerdo pelo direito depois de 0,65 s parado, e o jogo trata esse direito como o mesmo dedo segurando. Dois dedos ao mesmo tempo não viram dois toques (o Moonlight usa para gestos). Este caminho foi preparado a partir do código do Moonlight e de testes de unidade; o teste no iPad está **pendente**.
+
 ## Servidor: publicação
 
 Roteiro completo em [`servidor/DEPLOY.md`](servidor/DEPLOY.md): Wi-Fi local (`MISSAOMARTE_ENDERECO=0.0.0.0`, regra de firewall só para rede privada, IP do PC, `adb reverse`) e contêiner na nuvem (`PORT`, verificação de saúde em `/api/saude`, volume em `/dados`, HTTPS pelo provedor). Mudanças no servidor, sem alterar as rotas da Fase 5:
@@ -109,6 +125,7 @@ Roteiro completo em [`servidor/DEPLOY.md`](servidor/DEPLOY.md): Wi-Fi local (`MI
 ## Limitações
 
 - **Celular real não testado**: os cabos disponíveis só carregam. Tudo o que é de Android foi verificado no emulador (API 35, x86_64); a compatibilidade com o Android 8.0 foi conferida no APK, não num aparelho com Android 8.
+- **Transmissão para o iPad não verificada** neste registro: depende do iPad da usuária (roteiro acima).
 - **Controle Bluetooth não verificado** com um controle real (só o mapeamento, em teste de unidade).
 - **HTTP só no debug**: o release só aceita HTTPS, e não há HTTPS de ponta a ponta sem um provedor ou certificado.
 - **APK de release sem assinatura** e nenhuma publicação na loja; as bibliotecas nativas do libGDX 1.12.1 podem não atender à exigência de páginas de 16 KB da Play Store.

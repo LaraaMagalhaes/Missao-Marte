@@ -3,7 +3,7 @@
 O jogo libGDX em três módulos sobre o mesmo `core`: `lwjgl3` (desktop), `android` (só entra no build se houver Android SDK) e `tools` (ícone e verificador de APIs). Instruções completas, controles e limitações no [README da fase](../README.md); registro técnico em [`../docs/tutorial.md`](../docs/tutorial.md).
 
 ```powershell
-.\gradlew.bat clean build                                          # 259 testes; com SDK, gera também os APKs
+.\gradlew.bat clean build                                          # 276 testes; com SDK, gera também os APKs
 .\gradlew.bat :lwjgl3:run --console=plain                          # desktop, como na Fase 5
 .\gradlew.bat :lwjgl3:run "-Dmissaomarte.toque=true" --console=plain # modo toque com o mouse
 .\gradlew.bat :android:assembleDebug                               # APK de debug (servidor padrão 10.0.2.2:8080)
