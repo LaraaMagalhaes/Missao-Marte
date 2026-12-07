@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Relatório técnico — Missão Marte Unifor</title>
+<style>
+  @page { size: A4; margin: 16mm 16mm 16mm 16mm; }
+  * { box-sizing: border-box; }
+  body { font-family: "Segoe UI", Calibri, Arial, sans-serif; font-size: 9.6pt; line-height: 1.38; color: #1d2330; margin: 0; }
+  header.capa { border-bottom: 3px solid #d9772b; padding-bottom: 8px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: flex-end; }
+  header.capa h1 { font-size: 20pt; margin: 0; color: #1b2a4a; letter-spacing: .3px; }
+  header.capa .sub { font-size: 10.5pt; color: #50607a; margin-top: 2px; }
+  header.capa .meta { white-space: nowrap; margin-left: 14px; text-align: right; font-size: 8.6pt; color: #50607a; line-height: 1.45; }
+  h2 { font-size: 12pt; color: #1b2a4a; margin: 13px 0 5px; padding-bottom: 2px; border-bottom: 1px solid #d5dbe6; break-after: avoid; }
+  h2 .n { color: #d9772b; margin-right: 6px; }
+  h3 { font-size: 10pt; color: #2b3d63; margin: 8px 0 3px; break-after: avoid; }
+  p { margin: 3px 0 6px; text-align: justify; }
+  ul { margin: 3px 0 6px 0; padding-left: 16px; }
+  li { margin: 1px 0; }
+  table { width: 100%; border-collapse: collapse; margin: 4px 0 8px; font-size: 8.6pt; break-inside: avoid; }
+  th { background: #1b2a4a; color: #fff; text-align: left; padding: 3px 6px; font-weight: 600; }
+  td { border-bottom: 1px solid #e1e6ee; padding: 3px 6px; vertical-align: top; }
+  tr:nth-child(even) td { background: #f6f8fb; }
+  code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.4pt; background: #eef1f6; padding: 0 3px; border-radius: 2px; }
+  pre { font-family: Consolas, "Cascadia Mono", monospace; font-size: 7.9pt; line-height: 1.3; background: #f3f5f9; border-left: 3px solid #d9772b; padding: 5px 8px; margin: 4px 0 8px; white-space: pre-wrap; break-inside: avoid; }
+  pre .c { color: #6b7a90; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .box { background: #fff7ef; border: 1px solid #f0c9a3; border-radius: 4px; padding: 5px 9px; margin: 5px 0 8px; font-size: 9pt; }
+  .ok { color: #1f7a3d; font-weight: 600; }
+  .pend { color: #a15c00; font-weight: 600; }
+  .camadas { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin: 5px 0 8px; font-size: 8.3pt; text-align: center; }
+  .camadas div { border: 1px solid #b9c4d8; border-radius: 4px; padding: 4px; background: #f6f8fb; }
+  .camadas b { display: block; color: #1b2a4a; }
+  footer { margin-top: 10px; font-size: 8pt; color: #6b7a90; border-top: 1px solid #d5dbe6; padding-top: 4px; }
+</style>
+</head>
+<body>
+
+<header class="capa">
+  <div>
+    <h1>Missão Marte Unifor</h1>
+    <div class="sub">Relatório técnico — evolução de um jogo Java de console até um jogo multiplataforma com servidor de ranking</div>
+  </div>
+  <div class="meta">
+    Projeto Integrador · Arquitetura de Sistemas (T200)<br>
+    Universidade de Fortaleza · dezembro de 2026<br>
+    Repositório: github.com/LaraaMagalhaes/Missao-Marte
+  </div>
+</header>
+
+<h2><span class="n">1</span>Visão geral</h2>
+<p>O projeto partiu do jogo <b>Missão Marte</b> em modo texto, fornecido pela disciplina, e o evoluiu em oito fases. Cada fase fica na sua própria pasta e não é alterada depois de concluída: a fase seguinte começa como cópia da anterior. A cópia é conferida por hash, então dá para comparar com precisão o que cada etapa mudou. Java 17 e Gradle 8.7 (pelo wrapper) em todas as fases com build.</p>
+<table>
+  <tr><th style="width:21%">Fase</th><th>Entrega</th><th style="width:16%">Testes</th></tr>
+  <tr><td>0 — Console original</td><td>Código da disciplina, sem alteração e com crédito; comportamento documentado</td><td>—</td></tr>
+  <tr><td>1 — Refatoração</td><td>Camadas <code>domain</code>, <code>application</code>, <code>console</code>, <code>infrastructure</code>, com as regras preservadas</td><td>build com <code>javac</code></td></tr>
+  <tr><td>2 — Gradle</td><td>Mesmo código, com Gradle Wrapper e JUnit 5</td><td>85</td></tr>
+  <tr><td>3 — libGDX</td><td>Módulos <code>core</code> e <code>lwjgl3</code>, cinco telas, pausa, menu por teclado e mouse</td><td>137</td></tr>
+  <tr><td>4 — Interface gráfica</td><td>Sprites próprios, animações, efeitos, sons, HUD e interface toda clicável</td><td>173</td></tr>
+  <tr><td>5 — Servidor e ranking</td><td>Spring Boot (contas, token, partidas, Top 10 global) e cliente com modo convidado e conectado</td><td>206 + 26 (servidor)</td></tr>
+  <tr><td>6 — Android</td><td>Módulo Android sobre o mesmo <code>core</code>, controles de toque, servidor configurável, servidor pronto para publicação</td><td>278 + 27</td></tr>
+  <tr><td>7 — Evolução livre</td><td>Melhoria <b>básica</b>: inimigo patrulheiro no Difícil</td><td>283 + 27</td></tr>
+</table>
+
+<h2><span class="n">2</span>Arquitetura e principais decisões</h2>
+<h3>2.1 Camadas e regra de dependência</h3>
+<p>Na versão original, a classe <code>Main</code> (569 linhas) lia o teclado, desenhava o mapa, aplicava as regras do turno, sorteava o cenário e gravava o ranking. A refatoração separou essas responsabilidades em camadas com uma regra de dependência explícita:</p>
+<div class="camadas">
+  <div><b>domain</b>Regras em Java puro: <code>Missao</code>, <code>Nave</code>, <code>Passageiro</code>, <code>Inimigo</code>, <code>Dificuldade</code></div>
+  <div><b>application</b>Casos de uso: <code>Partida.executar(Comando)</code>, <code>MissaoFactory</code>, <code>ServicoRanking</code>, portas</div>
+  <div><b>infrastructure</b>Detalhes técnicos: <code>RepositorioRankingJson</code></div>
+  <div><b>console → gdx</b>Entrada e apresentação: telas que só traduzem toque ou tecla em <code>Comando</code> e desenham o estado</div>
+</div>
+<p><code>domain</code> só importa <code>java.*</code>, e <code>application</code> não conhece libGDX, Spring, HTTP nem Android. A regra é <b>verificada por teste</b>: <code>ArquiteturaTest</code> lê os <code>import</code> do código-fonte e falha se uma camada depender do que não deve. Por isso as regras do jogo rodam nos testes sem abrir janela nem usar OpenGL. Quando o console foi trocado pelo libGDX (Fase 3), <code>domain</code>, <code>application</code> e <code>infrastructure</code> foram copiados <b>sem mudança</b>, e uma tela da partida segue o mesmo caminho de um turno no console: <code>TelaPartida → MapeadorTeclas → Partida.executar → ResultadoTurno → TextosEventos</code>.</p>
+
+<h3>2.2 Decisões registradas (ADRs)</h3>
+<table>
+  <tr><th style="width:9%">ADR</th><th>Decisão</th></tr>
+  <tr><td>001–003</td><td>Camadas; regras da Fase 0 preservadas e documentadas; o <em>tipo</em> do elemento fica no domínio e a <em>aparência</em> fica na interface</td></tr>
+  <tr><td>004–005</td><td>Build Gradle com wrapper; libGDX em vários módulos (<code>core</code> independente de plataforma, um lançador por plataforma)</td></tr>
+  <tr><td>006</td><td>Entrega na plataforma com capacidade da nave por dificuldade (correção de regra explicada e testada)</td></tr>
+  <tr><td>007</td><td>Servidor separado, com token opaco guardado como hash em vez de JWT</td></tr>
+  <tr><td>008</td><td>Android no mesmo <code>core</code>, modo toque com mundo estendido e endereço do servidor configurável no jogo</td></tr>
+</table>
+
+<h3>2.3 Cliente e servidor: dois programas independentes</h3>
+<p>O servidor Spring Boot não importa nenhuma classe do jogo, e o cliente só o conhece por uma <b>porta</b> da camada de aplicação. A implementação HTTP (<code>ServidorHttp</code>, com <code>Gdx.net</code>) é um adaptador. A resposta chega numa thread de rede e é devolvida à thread do jogo por <code>Gdx.app.postRunnable</code>, então a interface <b>nunca trava</b> esperando o servidor. Se ele estiver fora do ar, a tela mostra a falha e o jogo continua no modo convidado, com o ranking local.</p>
+<pre><span class="c">// application/servidor/ServidorRanking.java — porta (sem java.net; o ArquiteturaTest confere)</span>
+public interface ServidorRanking {
+    void entrar(String nome, String senha, RespostaServidor&lt;Sessao&gt; resposta);
+    void enviarPartida(Sessao sessao, PartidaParaEnvio partida, RespostaServidor&lt;Void&gt; resposta);
+    void buscarRanking(Sessao sessao, RespostaServidor&lt;List&lt;LinhaRankingGlobal&gt;&gt; resposta);
+    ...
+}
+<span class="c">// gdx/rede/ServidorHttp.java — adaptador: a resposta volta para a thread do jogo</span>
+Gdx.app.postRunnable(() -&gt; resposta.falha(FalhaServidor.semConexao()));</pre>
+
+<h3>2.4 Servidor, segurança e API</h3>
+<div class="cols">
+<div>
+<table>
+  <tr><th>Endpoint</th><th>Uso</th></tr>
+  <tr><td><code>POST /api/usuarios</code></td><td>cadastro (nome único)</td></tr>
+  <tr><td><code>POST /api/auth/login</code></td><td>devolve o token</td></tr>
+  <tr><td><code>POST /api/auth/logout</code></td><td>revoga o token</td></tr>
+  <tr><td><code>POST /api/partidas</code></td><td>registra uma partida</td></tr>
+  <tr><td><code>GET /api/partidas/minhas</code></td><td>histórico do jogador</td></tr>
+  <tr><td><code>GET /api/ranking</code></td><td>Top 10 global</td></tr>
+  <tr><td><code>GET /api/saude</code></td><td>verificação de saúde (pública)</td></tr>
+</table>
+</div>
+<div>
+<ul>
+  <li><b>Senha</b> guardada só como hash <b>BCrypt</b>; nunca volta numa resposta nem aparece em log.</li>
+  <li><b>Token opaco</b>: 256 bits aleatórios, guardado no banco só como hash SHA-256 e com validade de 2 h. Logout revoga.</li>
+  <li><b>DTOs</b> (<code>record</code>) em todas as respostas: entidades JPA nunca saem pela API.</li>
+  <li><b>Erros padronizados</b> com <code>ProblemDetail</code> (RFC 9457) e validação com Bean Validation.</li>
+  <li>Persistência em <b>JPA + H2</b> em arquivo (<code>dados/</code> fora do Git); documentação em Swagger.</li>
+</ul>
+</div>
+</div>
+<p>O token é validado num único ponto, o <code>InterceptadorDeToken</code> (um <code>HandlerInterceptor</code>), antes de qualquer controller protegido:</p>
+<pre>public boolean preHandle(HttpServletRequest requisicao, HttpServletResponse resposta, Object destino) {
+    String token = tokenDo(requisicao.getHeader(HttpHeaders.AUTHORIZATION));
+    UsuarioAutenticado usuario = autenticacao.validar(token).orElseThrow(() -&gt; {
+        resposta.setHeader(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
+        return new ErroDeAutenticacao(ServicoAutenticacao.SESSAO_INVALIDA);
+    });
+    requisicao.setAttribute(USUARIO, usuario);
+    return true;
+}</pre>
+
+<h3>2.5 Android e toque</h3>
+<p>O módulo <code>android</code> só tem o <code>AndroidLauncher</code>: ele escolhe as implementações (pasta do ranking, servidor padrão, modo de entrada) e entrega o mesmo <code>MissaoMarteJogo</code> do desktop. Todo o jogo é o mesmo <code>core</code>. O módulo só entra no build se houver Android SDK, então o desktop nunca quebra por falta dele. Os controles de toque ficam em classes puras e testadas: <code>LayoutDeToque</code> (direcional à esquerda, Embarcar, Abortar e Pausar à direita) e <code>RepeticaoDeToque</code> (segurar uma seta repete o passo). Um <code>ExtendViewport</code> usa a largura extra do celular para esses controles. O endereço do servidor é configurado dentro do jogo e salvo no aparelho, sem segredo no APK. HTTP sem criptografia só é aceito no build de depuração. O mesmo modo toque roda no desktop (<code>-Dmissaomarte.toque=true</code>), o que permitiu testar com o mouse e, na apresentação, com um iPad por transmissão (Sunshine + Moonlight).</p>
+
+<h2><span class="n">3</span>Padrões e princípios aplicados</h2>
+<table>
+  <tr><th style="width:24%">Padrão / princípio</th><th style="width:36%">Onde aparece</th><th>Por que foi útil</th></tr>
+  <tr><td>Strategy (GoF), aberto/fechado</td><td><code>EstrategiaMovimento</code>, <code>MovimentoAleatorio</code>, <code>MovimentoPatrulha</code></td><td>Novo inimigo sem mexer em <code>Inimigo</code> nem em <code>Missao</code>: foi o que tornou a Fase 7 possível em poucas linhas</td></tr>
+  <tr><td>Portas e adaptadores, inversão de dependência</td><td><code>RepositorioRanking</code> → JSON; <code>ServidorRanking</code> → HTTP</td><td>A regra não conhece arquivo nem rede; os testes usam implementações em memória</td></tr>
+  <tr><td>Controller (GRASP)</td><td><code>Partida.executar(Comando)</code></td><td>Console, desktop e Android chamam o mesmo ponto: a regra não está na tela</td></tr>
+  <tr><td>Information Expert, Creator</td><td><code>Missao.naveAtingidaPorPerigo()</code>, <code>MissaoFactory.criar()</code></td><td>Cada pergunta é respondida por quem tem os dados; a criação do cenário fica num só lugar, com <code>Random</code> injetado (cenário reproduzível por semente)</td></tr>
+  <tr><td>Polimorfismo, Liskov</td><td><code>Passageiro.pontuacao()</code> (Professor, Engenheiro, Astronauta)</td><td>Elimina <code>instanceof</code> e <code>switch</code> por tipo; <code>Inimigo.mover</code> recusa estratégia que sai do mapa</td></tr>
+  <tr><td>Responsabilidade única, coesão</td><td><code>Partida</code>, <code>ServicoRanking</code>, <code>TextosEventos</code>, <code>LayoutDeToque</code></td><td>Cada classe muda por um motivo; telas só traduzem entrada e desenham</td></tr>
+  <tr><td>Value Object, DTO</td><td><code>Posicao</code>, <code>Mapa</code> (records); <code>PartidaResposta</code>, <code>TokenResposta</code></td><td>Valores imutáveis; o contrato da API é separado do banco</td></tr>
+  <tr><td>Composition root</td><td><code>LancadorDesktop</code>, <code>AndroidLauncher</code></td><td>Único lugar que escolhe implementações concretas por plataforma</td></tr>
+</table>
+
+<h2><span class="n">4</span>Evolução livre (Fase 7) — escopo básico</h2>
+<div class="box">A melhoria é <b>assumidamente básica</b>. O tempo das sprints foi consumido pelas Fases 5 e 6, e a equipe preferiu entregar uma mudança pequena, testada e bem encaixada na arquitetura a deixar a fase vazia.</div>
+<p>No Difícil, o último inimigo criado vira <b>patrulheiro</b>: anda uma casa por turno na horizontal, sempre na mesma linha, e inverte o sentido na borda do mapa. Ele é previsível, então o jogador pode planejar a rota. Só entraram uma classe no <code>domain</code> (<code>MovimentoPatrulha</code>, que implementa <code>EstrategiaMovimento</code>) e duas linhas na <code>MissaoFactory</code>. <code>Inimigo</code>, <code>Missao</code>, as telas e o servidor não mudaram.</p>
+<pre>public Posicao proximaPosicao(Posicao atual, Mapa mapa) {
+    Posicao destino = atual.deslocar(sentido);
+    if (mapa.contem(destino)) return destino;
+    sentido = oposto(sentido);                       <span class="c">// bateu na borda: inverte</span>
+    Posicao volta = atual.deslocar(sentido);
+    return mapa.contem(volta) ? volta : atual;
+}</pre>
+<p>São 8 testes novos: andar em linha, inverter na borda, nunca sair do mapa, só o último inimigo do Difícil patrulha, e <b>regressão contra a Fase 6</b>. Com a semente 42, as posições dos inimigos de Fácil e Médio no início e depois de 5 turnos são exatamente as capturadas rodando a Fase 6. No Difícil as posições iniciais também são as mesmas. A diferença nos movimentos seguintes é intencional e está documentada. Ficaram de fora: sprite próprio, aviso na tela "Como jogar" e patrulha vertical.</p>
+
+<h2><span class="n">5</span>Testes realizados e resultados</h2>
+<table>
+  <tr><th style="width:24%">Tipo</th><th>O que cobre</th><th style="width:20%">Resultado</th></tr>
+  <tr><td>Unidade (domínio e aplicação)</td><td>Turno, colisões, embarque, entrega, vitória e derrota, pontuação, cenário por semente, ranking local</td><td rowspan="3"><span class="ok">283 testes, 0 falhas</span> (cliente, Fase 7)</td></tr>
+  <tr><td>Arquitetura</td><td><code>ArquiteturaTest</code>: imports proibidos (libGDX, Spring, <code>java.net</code>, <code>android.*</code>) e E/S fora do lugar</td></tr>
+  <tr><td>Interface sem janela</td><td>Classes puras das telas: mapeamento de teclas, clique na grade, formulários, layout e repetição do toque, textos dos eventos</td></tr>
+  <tr><td>API (MockMvc + H2)</td><td>Cadastro, login, token com validade de 2 h e só o hash no banco, sessão inválida (401), validação (400 com <code>ProblemDetail</code>), histórico, ranking, saúde</td><td><span class="ok">27 testes, 0 falhas</span></td></tr>
+  <tr><td>APK</td><td>Verificador próprio (<code>dexdump</code> + <code>api-versions.xml</code>): achou e corrigiu <code>Files.readString</code>, que não existe no Android; Lint com 0 erros</td><td><span class="ok">APK de debug gerado</span></td></tr>
+  <tr><td>Manual com evidências</td><td>Roteiros com capturas de tela em cada fase; Android no emulador (API 35): toque, caixa de texto do sistema, login, partida enviada, ranking</td><td><span class="ok">capturas no repositório</span></td></tr>
+</table>
+<p>Cada fase foi entregue compilando e passando nos testes com <code>gradlew clean build</code>, seguindo o README. Itens <b>não verificados</b> estão registrados como pendentes, com o motivo: celular real (os cabos disponíveis só carregam), controle Bluetooth, imagem Docker (o motor do Docker caiu por falta de memória durante o build) e publicação na nuvem.</p>
+
+<h2><span class="n">6</span>Dificuldades, limitações e melhorias futuras</h2>
+<div class="cols">
+<div>
+<h3>Dificuldades</h3>
+<ul>
+  <li>Início com atraso (19/11), recuperado comprimindo as fases.</li>
+  <li>Plugin do Android recusa caminho com acento (<code>Minha-Versão</code>): opção de build documentada.</li>
+  <li>APIs do Java que não existem no Android, descobertas só com o verificador do APK.</li>
+  <li>Sem cabo de dados: testes no emulador e, no toque, pelo iPad via Moonlight (que transforma toque longo em clique direito, tratado no jogo).</li>
+  <li>Opções <code>-D</code> quebradas pelo PowerShell sem aspas; documentado.</li>
+</ul>
+</div>
+<div>
+<h3>Limitações e próximos passos</h3>
+<ul>
+  <li>O servidor <b>não executa a lógica do jogo</b>: a pontuação enviada pelo cliente não é verificada.</li>
+  <li>Sem HTTPS de ponta a ponta; sem limite de tentativas de login; resultado perdido se a rede cair no fim da partida (falta fila de reenvio).</li>
+  <li>APK de release sem assinatura; libGDX 1.12.1 pode não atender páginas de 16 KB da Play Store.</li>
+  <li>Fase 7 mínima: falta sprite próprio e escolha de patrulheiros.</li>
+  <li>Com mais tempo: Kanban usado desde o primeiro dia, ranking por dificuldade, replay de partidas no servidor para validar pontuação.</li>
+</ul>
+</div>
+</div>
+
+<h2><span class="n">7</span>Gestão e participação</h2>
+<p>O backlog (issues MM-01 a MM-15, por fase e sprint, com critérios de aceite) e a situação de cada item estão em <code>docs/gestao.md</code>. O acompanhamento ficou principalmente nesse documento e no histórico de commits. O quadro do GitHub Projects <b>não foi mantido ao longo das sprints</b>, uma limitação de gestão reconhecida. Os commits seguem o padrão <code>tipo(escopo): resumo</code>, pequenos, e cada um compila e passa nos testes.</p>
+<table>
+  <tr><th style="width:30%">Integrante</th><th>Participação</th></tr>
+  <tr><td>Lara Magalhães (GitHub: LaraaMagalhaes)</td><td>Análise da versão original, refatoração, Gradle, cliente libGDX, sprites e sons, servidor Spring Boot, Android e toque, melhoria da Fase 7, testes, documentação e ADRs. Autora de todos os commits do repositório (27/11 a 07/12/2026).</td></tr>
+</table>
+
+<footer>Documentação completa no repositório: README de cada fase, tutoriais com roteiros executados, <code>docs/arquitetura.md</code> (diagramas antes e depois), ADR-001 a ADR-008 e capturas em <code>docs/evidencias</code> de cada fase.</footer>
+</body>
+</html>
