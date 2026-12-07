@@ -47,10 +47,10 @@ fase-6-android/
 **Desktop** (terminal 2), na pasta `cliente`:
 
 ```powershell
-.\gradlew.bat clean build                                     # 276 testes; com SDK, gera também os APKs
+.\gradlew.bat clean build                                     # 278 testes; com SDK, gera também os APKs
 .\gradlew.bat :lwjgl3:run --console=plain                     # como na Fase 5
 .\gradlew.bat :lwjgl3:run "-Dmissaomarte.toque=true" --console=plain   # modo toque, janela 1200 x 540
-.\gradlew.bat :lwjgl3:run "-Dmissaomarte.toque=true" "-Dmissaomarte.janela=1800x810" --console=plain   # janela maior
+.\gradlew.bat :lwjgl3:run "-Dmissaomarte.toque=true" "-Dmissaomarte.janela=max" --console=plain   # maior janela que cabe no monitor
 ```
 
 > No PowerShell, opções `-D...` e `-P...` com ponto no nome precisam de aspas: sem elas, o PowerShell corta `-Dmissaomarte.toque=true` no ponto e o Gradle responde "Task '.toque=true' not found".
@@ -101,10 +101,11 @@ Telas 16:9 ou 4:3 não têm sobra suficiente dos lados: a partida usa os botões
 Sem celular com cabo de dados, dá para jogar o modo toque com o dedo transmitindo o PC para um iPad: o Sunshine (no PC) envia a tela e o Moonlight (no iPad) devolve os toques como mouse.
 
 1. No Moonlight do iPad, em **Settings**, deixe **Touch Mode** em **Touchscreen** (o dedo vira o mouse no ponto tocado; em Trackpad, o dedo move o cursor como num notebook).
-2. No PC, com o servidor no ar se for jogar conectado, abra o jogo pela pasta `cliente`, numa janela 20:9 que caiba no monitor:
+2. No PC, com o servidor no ar se for jogar conectado, abra o jogo pela pasta `cliente`, na maior janela 20:9 que cabe no monitor:
    ```powershell
-   .\gradlew.bat :lwjgl3:run "-Dmissaomarte.toque=true" "-Dmissaomarte.janela=1800x810" --console=plain
+   .\gradlew.bat :lwjgl3:run "-Dmissaomarte.toque=true" "-Dmissaomarte.janela=max" --console=plain
    ```
+   Não maximize a janela: num monitor 16:9 ela fica sem sobra dos lados e os controles grandes somem. Um tamanho fixo (`-Dmissaomarte.janela=1800x810`) também vale; se for maior que o monitor, o jogo encolhe na mesma proporção e avisa no terminal.
 3. No iPad, abra o **Desktop** no Moonlight. Se a janela ficar pequena, **pinça** dá zoom e **dois dedos** movem a imagem.
 4. Para digitar o nome ou a senha, toque no campo e abra o teclado do iPad com **três dedos** na tela.
 5. Para sair da transmissão, deslize a partir da **borda esquerda** do iPad.

@@ -160,7 +160,7 @@ Um contêiner leva o programa e tudo de que ele precisa (aqui, o Java 17), isola
 
 ### Testes
 
-Cliente: **276** (273 do `core`, 67 deles novos, e 3 do `tools`). Servidor: **27** (26 da Fase 5 e 1 novo). Nenhum abre janela, usa OpenGL, rede ou o SDK do Android.
+Cliente: **278** (275 do `core`, 69 deles novos, e 3 do `tools`). Servidor: **27** (26 da Fase 5 e 1 novo). Nenhum abre janela, usa OpenGL, rede ou o SDK do Android.
 
 | Classe | Testes | O que cobre |
 | --- | ---: | --- |
@@ -170,7 +170,7 @@ Cliente: **276** (273 do `core`, 67 deles novos, e 3 do `tools`). Servidor: **27
 | `FormularioServidorTest` | 5 | começa no atual; caracteres e limites; definir texto; montar com validação; apagar e carregar |
 | `LayoutDeToqueTest` | 9 | contém o ponto, inclusive bordas; em 4 larguras, setas na sobra da esquerda, ações na da direita, ≥ 40 unidades e nada sobreposto (círculos comparados como círculos); formato de controle (Embarcar maior e mais baixo, Abortar na diagonal, Pausar acima); 16:9 e 4:3 sem layout; centro de cada botão, canto fora do círculo e miolo da cruz; botão vira comando, só setas repetem, não há botão de som |
 | `RepeticaoDeToqueTest` | 5 | atraso e intervalo; soltar por ponteiro; ações não repetem; um passo por quadro e troca de seta; `continuar` (toque longo do Moonlight) segue no intervalo, sem passo extra |
-| `TamanhoDaJanelaTest` | 16 | `-Dmissaomarte.janela`: `LxA` com `x` ou `X`; 13 textos recusados (formato, negativos, abaixo de 400x300, acima de 7680); sem opção; padrões 800x600 e 1200x540 |
+| `TamanhoDaJanelaTest` | 18 | `-Dmissaomarte.janela`: `LxA` com `x` ou `X`; 13 textos recusados (formato, negativos, abaixo de 400x300, acima de 7680); sem opção; padrões 800x600 e 1200x540; encolher para caber no monitor (1800x810 → 1350x607 num notebook 1366x768) e maior janela da proporção que cabe |
 | `TeclasEquivalentesTest` | 2 | Voltar vale Esc; A embarca, B aborta, direcional = setas |
 | `FormularioContaTest`, `FormularioNovaPartidaTest` | +1 cada | definir texto com as mesmas regras; nome da conta não muda |
 | `ArquiteturaTest` | +1 | nenhuma camada do core importa `android.*` |
@@ -183,9 +183,9 @@ Android SDK não encontrado: o módulo android ficou de fora (veja o README da F
 BUILD SUCCESSFUL in 1m 21s          259 testes, 0 falhas   (medido antes dos ajustes para o Moonlight)
 
 > .\gradlew.bat clean build :android:verificarApiMinima    (cliente, com o SDK)
-BUILD SUCCESSFUL in 1m 1s           276 testes, 0 falhas; APKs de debug e release; Lint: 0 erros, 2 avisos
-Chamadas ao Java conferidas no APK: 13114 (mínimo: API 26)
+Chamadas ao Java conferidas no APK: 13118 (mínimo: API 26)
 Nenhum método acima da API 26 ou inexistente no Android.
+BUILD SUCCESSFUL in 42s             278 testes, 0 falhas; APKs de debug e release; Lint: 0 erros, 2 avisos
 
 > .\gradlew.bat clean test          (servidor)
 BUILD SUCCESSFUL                    27 testes, 0 falhas
@@ -230,7 +230,7 @@ O que o Moonlight do iPad faz com o dedo, lido no código dele (`Limelight/Input
 | arrastar | botão esquerdo apertado enquanto move | sair da seta para de repetir, como no celular |
 | dois ou mais dedos | não viram mouse (rolagem, zoom, teclado) | segurar duas setas ao mesmo tempo **não** funciona por aqui |
 
-`-Dmissaomarte.janela=LxA` muda o tamanho da janela para ela ocupar mais da tela do iPad (validado: `1800x810` abriu com área útil de 1800 x 810; `50x50` avisou e abriu 1200 x 540). A sobra de cada lado precisa ter ao menos 200 unidades do mundo para os controles grandes aparecerem: com a janela maximizada num monitor 16:9, a partida usa os botões pequenos do painel.
+`-Dmissaomarte.janela=max` abre a maior janela da proporção do modo que cabe no monitor principal, e `-Dmissaomarte.janela=LxA` pede um tamanho fixo. No primeiro teste, `1800x810` num notebook de 1366 x 768 abriu maior que a tela: o Windows cortou a janela, o conteúdo saiu do centro e os botões da direita sumiram (a medição anterior só conferia o tamanho pedido, não se cabia). Correção: o lançador lê a área de trabalho do monitor (`glfwGetMonitorWorkarea`, 1366 x 720 aqui), desconta a moldura e encolhe o pedido na mesma proporção. Medido depois: `1800x810` e `max` abriram com área de desenho de 1350 x 607, moldura de (7, 25) a (1359, 664), inteira na tela; `50x50` avisou e abriu 1200 x 540. Nessa largura sobram cerca de 267 unidades do mundo de cada lado, acima das 200 que os controles grandes exigem (conta do `LayoutDeToque`; a tela da partida nesse tamanho não foi capturada). A sobra de cada lado precisa ter ao menos 200 unidades do mundo para os controles grandes aparecerem: com a janela maximizada num monitor 16:9, a partida usa os botões pequenos do painel.
 
 **Pendente:** o teste no iPad em si não foi feito por quem escreveu este registro, porque depende do iPad e da conexão da usuária. A correção do toque longo foi conferida por teste de unidade e pelo código-fonte do Moonlight, não no aparelho.
 
