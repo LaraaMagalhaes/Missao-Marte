@@ -49,8 +49,10 @@ fase-6-android/
 ```powershell
 .\gradlew.bat clean build                                     # 259 testes; com SDK, gera também os APKs
 .\gradlew.bat :lwjgl3:run --console=plain                     # como na Fase 5
-.\gradlew.bat :lwjgl3:run -Dmissaomarte.toque=true --console=plain   # modo toque, janela 1200 x 540
+.\gradlew.bat :lwjgl3:run "-Dmissaomarte.toque=true" --console=plain   # modo toque, janela 1200 x 540
 ```
+
+> No PowerShell, opções `-D...` e `-P...` com ponto no nome precisam de aspas: sem elas, o PowerShell corta `-Dmissaomarte.toque=true` no ponto e o Gradle responde "Task '.toque=true' not found".
 
 **Android**, na pasta `cliente`, com o emulador aberto (ou o celular ligado):
 

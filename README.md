@@ -40,7 +40,7 @@ Terminal 2, a partir de `fases/fase-6-android/cliente`:
 ```powershell
 .\gradlew.bat clean build                                          # compila e roda os testes
 .\gradlew.bat :lwjgl3:run --console=plain                          # abre a janela do jogo
-.\gradlew.bat :lwjgl3:run -Dmissaomarte.toque=true --console=plain # modo toque, com o mouse
+.\gradlew.bat :lwjgl3:run "-Dmissaomarte.toque=true" --console=plain # modo toque, com o mouse
 .\gradlew.bat :android:assembleDebug                               # APK (precisa do Android SDK)
 ```
 

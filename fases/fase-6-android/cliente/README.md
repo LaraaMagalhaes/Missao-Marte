@@ -5,7 +5,7 @@ O jogo libGDX em três módulos sobre o mesmo `core`: `lwjgl3` (desktop), `andro
 ```powershell
 .\gradlew.bat clean build                                          # 259 testes; com SDK, gera também os APKs
 .\gradlew.bat :lwjgl3:run --console=plain                          # desktop, como na Fase 5
-.\gradlew.bat :lwjgl3:run -Dmissaomarte.toque=true --console=plain # modo toque com o mouse
+.\gradlew.bat :lwjgl3:run "-Dmissaomarte.toque=true" --console=plain # modo toque com o mouse
 .\gradlew.bat :android:assembleDebug                               # APK de debug (servidor padrão 10.0.2.2:8080)
 .\gradlew.bat :android:verificarApiMinima                          # métodos do Java ausentes no Android 8.0
 ```
