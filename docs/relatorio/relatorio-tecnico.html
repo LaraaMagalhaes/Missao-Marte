@@ -44,6 +44,7 @@
   <div class="meta">
     Projeto Integrador · Arquitetura de Sistemas (T200)<br>
     Universidade de Fortaleza · dezembro de 2026<br>
+    Equipe: Lara Magalhães e Gabriel de Paiva Costa<br>
     Repositório: github.com/LaraaMagalhaes/Missao-Marte
   </div>
 </header>
@@ -59,7 +60,7 @@
   <tr><td>4 — Interface gráfica</td><td>Sprites próprios, animações, efeitos, sons, HUD e interface toda clicável</td><td>173</td></tr>
   <tr><td>5 — Servidor e ranking</td><td>Spring Boot (contas, token, partidas, Top 10 global) e cliente com modo convidado e conectado</td><td>206 + 26 (servidor)</td></tr>
   <tr><td>6 — Android</td><td>Módulo Android sobre o mesmo <code>core</code>, controles de toque, servidor configurável, servidor pronto para publicação</td><td>278 + 27</td></tr>
-  <tr><td>7 — Evolução livre</td><td>Melhoria <b>básica</b>: inimigo patrulheiro no Difícil</td><td>284 + 27</td></tr>
+  <tr><td>7 — Evolução livre</td><td>Melhoria <b>básica</b>: Difícil com 4 inimigos, um deles patrulheiro</td><td>284 + 27</td></tr>
 </table>
 
 <h2><span class="n">2</span>Arquitetura e principais decisões</h2>
@@ -148,7 +149,7 @@ Gdx.app.postRunnable(() -&gt; resposta.falha(FalhaServidor.semConexao()));</pre>
 
 <h2><span class="n">4</span>Evolução livre (Fase 7) — escopo básico</h2>
 <div class="box">A melhoria é <b>assumidamente básica</b>. O tempo das sprints foi consumido pelas Fases 5 e 6, e a equipe preferiu entregar uma mudança pequena, testada e bem encaixada na arquitetura a deixar a fase vazia.</div>
-<p>No Difícil, o último inimigo criado vira <b>patrulheiro</b>: anda uma casa por turno na horizontal, sempre na mesma linha, e inverte o sentido na borda do mapa. Ele é previsível, então o jogador pode planejar a rota. A regra entrou como uma classe nova no <code>domain</code> (<code>MovimentoPatrulha</code>, que implementa <code>EstrategiaMovimento</code>) e duas linhas na <code>MissaoFactory</code>. Para a tela destacá-lo (alaranjado, com halo e setas), a interface ganhou um método padrão <code>previsivel()</code> e o <code>Inimigo</code>, só essa consulta. O movimento do <code>Inimigo</code>, a <code>Missao</code> e o servidor não mudaram.</p>
+<p>O Difícil passa de 3 para <b>4 inimigos</b>: os 3 aleatórios de antes e um <b>patrulheiro</b>, que anda uma casa por turno na horizontal, sempre na mesma linha, e inverte o sentido na borda do mapa. Ele é previsível, então o jogador pode planejar a rota. A regra entrou como uma classe nova no <code>domain</code> (<code>MovimentoPatrulha</code>, que implementa <code>EstrategiaMovimento</code>), um número na tabela <code>Dificuldade</code> (3 → 4 inimigos) e duas linhas na <code>MissaoFactory</code>, que entrega o patrulheiro ao 4º inimigo. Para a tela destacá-lo (alaranjado, com halo e setas), a interface ganhou um método padrão <code>previsivel()</code> e o <code>Inimigo</code>, só essa consulta. O movimento do <code>Inimigo</code>, a <code>Missao</code> e o servidor não mudaram.</p>
 <pre>public Posicao proximaPosicao(Posicao atual, Mapa mapa) {
     Posicao destino = atual.deslocar(sentido);
     if (mapa.contem(destino)) return destino;
@@ -156,7 +157,7 @@ Gdx.app.postRunnable(() -&gt; resposta.falha(FalhaServidor.semConexao()));</pre>
     Posicao volta = atual.deslocar(sentido);
     return mapa.contem(volta) ? volta : atual;
 }</pre>
-<p>São 9 testes novos: andar em linha, inverter na borda, nunca sair do mapa, só o último inimigo do Difícil patrulha, só ele é destacado, e <b>regressão contra a Fase 6</b>. Com a semente 42, as posições dos inimigos de Fácil e Médio no início e depois de 5 turnos são exatamente as capturadas rodando a Fase 6. No Difícil as posições iniciais também são as mesmas. A diferença nos movimentos seguintes é intencional e está documentada. Ficaram de fora: sprite próprio (usa o mesmo desenho, alaranjado), explicação na tela "Como jogar" e patrulha vertical.</p>
+<p>São 9 testes novos: andar em linha, inverter na borda, nunca sair do mapa, o Difícil tem 3 aleatórios e 1 patrulheiro, só ele é destacado, e <b>regressão contra a Fase 6</b>. Com a semente 42, as posições dos inimigos de Fácil e Médio no início e depois de 5 turnos são exatamente as capturadas rodando a Fase 6, e os 3 primeiros inimigos do Difícil começam onde começavam. A mudança no Difícil é intencional, está documentada, e os testes que conferiam "3 inimigos" foram atualizados junto. A tela "Como jogar" avisa do patrulheiro. Ficaram de fora: sprite próprio (usa o mesmo desenho, alaranjado) e patrulha vertical.</p>
 
 <h2><span class="n">5</span>Testes realizados e resultados</h2>
 <table>
@@ -198,7 +199,8 @@ Gdx.app.postRunnable(() -&gt; resposta.falha(FalhaServidor.semConexao()));</pre>
 <p>O backlog (issues MM-01 a MM-15, por fase e sprint, com critérios de aceite) e a situação de cada item estão em <code>docs/gestao.md</code>. O acompanhamento ficou principalmente nesse documento e no histórico de commits. O quadro do GitHub Projects <b>não foi mantido ao longo das sprints</b>, uma limitação de gestão reconhecida. Os commits seguem o padrão <code>tipo(escopo): resumo</code>, pequenos, e cada um compila e passa nos testes.</p>
 <table>
   <tr><th style="width:30%">Integrante</th><th>Participação</th></tr>
-  <tr><td>Lara Magalhães (GitHub: LaraaMagalhaes)</td><td>Análise da versão original, refatoração, Gradle, cliente libGDX, sprites e sons, servidor Spring Boot, Android e toque, melhoria da Fase 7, testes, documentação e ADRs. Autora de todos os commits do repositório (27/11 a 07/12/2026).</td></tr>
+  <tr><td>Lara Magalhães (GitHub: LaraaMagalhaes)</td><td>Análise da versão original, cliente libGDX (Fases 3 e 4), sprites e sons, servidor Spring Boot (Fase 5), Android e toque (Fase 6), melhoria da Fase 7, testes, documentação e ADRs.</td></tr>
+  <tr><td>Gabriel de Paiva Costa</td><td>Refatoração em camadas (Fase 1) e migração para Gradle com JUnit 5 (Fase 2); preparação da apresentação.</td></tr>
 </table>
 
 <footer>Documentação completa no repositório: README de cada fase, tutoriais com roteiros executados, <code>docs/arquitetura.md</code> (diagramas antes e depois), ADR-001 a ADR-008 e capturas em <code>docs/evidencias</code> de cada fase.</footer>
