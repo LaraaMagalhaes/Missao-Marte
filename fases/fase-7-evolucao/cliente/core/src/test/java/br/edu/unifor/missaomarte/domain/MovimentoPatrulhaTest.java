@@ -1,6 +1,7 @@
 package br.edu.unifor.missaomarte.domain;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -40,6 +41,13 @@ class MovimentoPatrulhaTest {
             assertEquals(new Posicao(x, -1), inimigo.posicao());
             assertTrue(mapa.contem(inimigo.posicao()));
         }
+    }
+
+    @Test
+    @DisplayName("patrulheiro é previsível; inimigo aleatório não (a tela destaca só o patrulheiro)")
+    void previsivel() {
+        assertTrue(new Inimigo(new Posicao(0, 0), new MovimentoPatrulha(Direcao.DIREITA)).previsivel());
+        assertFalse(new Inimigo(new Posicao(0, 0), new MovimentoAleatorio(new java.util.Random(1))).previsivel());
     }
 
     @Test

@@ -31,6 +31,12 @@ public final class MovimentoPatrulha implements EstrategiaMovimento {
         return mapa.contem(volta) ? volta : atual;
     }
 
+    /** Patrulha não sorteia nada: a tela destaca este inimigo. */
+    @Override
+    public boolean previsivel() {
+        return true;
+    }
+
     public Direcao sentido() {
         return sentido;
     }

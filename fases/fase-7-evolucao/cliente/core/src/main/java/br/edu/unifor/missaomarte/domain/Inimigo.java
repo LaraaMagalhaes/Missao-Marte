@@ -21,6 +21,11 @@ public final class Inimigo implements Perigo {
         posicao = proxima;
     }
 
+    /** Fase 7: anda de um jeito previsível (patrulheiro)? Só leitura, para a tela destacar. */
+    public boolean previsivel() {
+        return estrategia.previsivel();
+    }
+
     @Override
     public Posicao posicao() {
         return posicao;
